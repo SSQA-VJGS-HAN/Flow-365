@@ -1,6 +1,6 @@
 # SSQ-Track - Công việc phòng SSQA
 
-Web: https://ssqa-vjgs-han.github.io/Flow-365/
+Web: https://ssqa-vjgs-han.github.io/SSQ-Track/
 
 | Muốn sửa | Mở file |
 | --- | --- |
