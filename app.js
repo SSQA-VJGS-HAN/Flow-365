@@ -383,9 +383,9 @@
       const yOver = yOpen - hOver;
       return `
         <g>
-          <rect x="${x}" y="${yDone}" width="${barW}" height="${hDone}" rx="3" fill="var(--success)" />
-          <rect x="${x}" y="${yOpen}" width="${barW}" height="${hOpen}" rx="3" fill="var(--primary)" />
-          <rect x="${x}" y="${yOver}" width="${barW}" height="${hOver}" rx="3" fill="var(--danger)" />
+          <rect x="${x}" y="${yDone}" width="${barW}" height="${hDone}" shape-rendering="crispEdges" fill="var(--success)" />
+          <rect x="${x}" y="${yOpen}" width="${barW}" height="${hOpen}" shape-rendering="crispEdges" fill="var(--primary)" />
+          <rect x="${x}" y="${yOver}" width="${barW}" height="${hOver}" shape-rendering="crispEdges" fill="var(--danger)" />
           <text x="${x + barW / 2}" y="${Math.max(14, yOver - 6)}" text-anchor="middle" fill="var(--text-secondary)" font-size="12" font-weight="600">${m.total}</text>
           <text x="${x + barW / 2}" y="${chartH + 40}" text-anchor="middle" fill="${m.isCurrent ? 'var(--primary)' : 'var(--text-muted)'}" font-size="12" font-weight="${m.isCurrent ? '700' : '500'}">${m.label}</text>
         </g>
