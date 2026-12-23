@@ -100,6 +100,16 @@
     return 'ontrack';
   }
 
+  // Trạng thái hiển thị: việc In process quá hạn thì tự nằm ở Late. Không ghi vào dữ liệu,
+  // nên gia hạn là việc trở về trạng thái cũ. Done và On hold giữ nguyên.
+  function shownStatus(task) {
+    return task.status === 'in_progress' && getDeadlineStatus(task, 0) === 'overdue' ? 'todo' : task.status;
+  }
+  function statusToast(task, text) {
+    if (task.status === 'in_progress' && shownStatus(task) === 'todo') showToast(`${task.id} đang quá hạn nên nằm ở Late. Gia hạn để đưa về In process.`, 'info');
+    else showToast(text, 'success');
+  }
+
   function deadlineBadgeHTML(task, soonDays) {
     const ds = getDeadlineStatus(task, soonDays);
     if (ds === 'done') return `<span class="badge badge-success">Done${task.completedDate ? ` ${formatDateVN(task.completedDate)}` : ''}</span>`;
@@ -230,7 +240,7 @@
 
     const total = filtered.length;
     const done = filtered.filter(t => t.status === 'done').length;
-    const inProg = filtered.filter(t => t.status === 'in_progress' || t.status === 'review').length;
+    const inProg = filtered.filter(t => ['in_progress', 'review'].includes(shownStatus(t))).length;
     const overdue = filtered.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').length;
     const soon = filtered.filter(t => getDeadlineStatus(t, soonDays) === 'soon').length;
     const pct = total ? Math.round((done / total) * 100) : 0;
@@ -270,9 +280,9 @@
     // Status Donut SVG
     const statusSeries = [
       { key: 'done', label: 'Done', color: 'var(--success)', count: filtered.filter(t => t.status === 'done').length },
-      { key: 'in_progress', label: 'In process', color: 'var(--primary)', count: filtered.filter(t => t.status === 'in_progress').length },
+      { key: 'in_progress', label: 'In process', color: 'var(--primary)', count: filtered.filter(t => shownStatus(t) === 'in_progress').length },
       { key: 'review', label: 'On hold', color: 'var(--warning)', count: filtered.filter(t => t.status === 'review').length },
-      { key: 'todo', label: 'Late', color: 'var(--border-strong)', count: filtered.filter(t => t.status === 'todo').length }
+      { key: 'todo', label: 'Late', color: 'var(--danger)', count: filtered.filter(t => shownStatus(t) === 'todo').length }
     ];
     const r = 60, circ = 2 * Math.PI * r;
     let offset = 0;
@@ -405,7 +415,7 @@
     status: 'trạng thái', priority: 'mức ưu tiên', startDate: 'ngày bắt đầu', dueDate: 'hạn hoàn thành', completedDate: 'ngày hoàn thành',
     progress: 'tiến độ', name: 'tên', email: 'email', role: 'vai trò', color: 'màu', inactive: 'trạng thái làm việc'
   };
-  const STATUS_COLORS = { done: 'var(--success)', in_progress: 'var(--primary)', review: 'var(--warning)', todo: 'var(--text-muted)' };
+  const STATUS_COLORS = { done: 'var(--success)', in_progress: 'var(--primary)', review: 'var(--warning)', todo: 'var(--danger)' };
   let activityLimit = 30;
 
   // Gom nhật ký của mọi người. Thay đổi từ trước khi có nhật ký chỉ biết giá trị mới, không biết giá trị cũ.
@@ -498,7 +508,7 @@
     const group = (evs) => {
       const [col, id] = evs[0].key.split(SEP);
       const task = col === 'tasks' && state.tasks.find(t => t.id === id);
-      const dot = task ? STATUS_COLORS[task.status] : 'var(--text-muted)';
+      const dot = task ? STATUS_COLORS[shownStatus(task)] : 'var(--text-muted)';
       const title = `<i class="legend-swatch" style="background:${dot}"></i><span>${esc(evs[0].name)}</span>`;
       return `<div class="activity-group">
         ${task ? `<button class="activity-title" data-activity-task="${esc(id)}">${title}</button>` : `<div class="activity-title">${title}</div>`}
@@ -582,7 +592,7 @@
 
     let list = state.tasks.filter(t => {
       if (assignee !== 'all' && t.assigneeId !== assignee) return false;
-      if (status !== 'all' && t.status !== status) return false;
+      if (status !== 'all' && shownStatus(t) !== status) return false;
       if (deadline !== 'all' && getDeadlineStatus(t, soonDays) !== deadline) return false;
       if (q) {
         const hay = `${t.id} ${t.title} ${t.description || ''} ${t.collaborators || ''} ${getMember(t.assigneeId).name}`.toLowerCase();
@@ -599,6 +609,7 @@
       if (k === 'progress') return ((a.progress || 0) - (b.progress || 0)) * dir;
       if (k === 'assignee') return getMember(a.assigneeId).name.localeCompare(getMember(b.assigneeId).name, 'vi') * dir;
       if (k === 'dueDate') { const av = a.dueDate || '9999-12-31', bv = b.dueDate || '9999-12-31'; return av.localeCompare(bv) * dir; }
+      if (k === 'status') return shownStatus(a).localeCompare(shownStatus(b)) * dir;
       return String(a[k] || '').localeCompare(String(b[k] || ''), 'vi') * dir;
     });
     return list;
@@ -647,7 +658,7 @@
             </td>
             <td>
               <select class="quick-status" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:12px;">
-                ${Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${v}</option>`).join('')}
+                ${Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${shownStatus(t) === k ? 'selected' : ''}>${v}</option>`).join('')}
               </select>
             </td>
             <td>
@@ -670,7 +681,7 @@
         setStatus(t, e.target.value);
         saveState();
         renderAll();
-        showToast(`Đã cập nhật ${t.id} → ${STATUS_LABELS[t.status]}`, 'success');
+        statusToast(t, `Đã cập nhật ${t.id} → ${STATUS_LABELS[t.status]}`);
       }));
       tbody.querySelectorAll('.task-check').forEach(chk => chk.addEventListener('change', () => {
         if (chk.checked) selectedTaskIds.add(chk.dataset.id);
@@ -688,7 +699,7 @@
         { key: 'done', label: 'Done' }
       ];
       wrap.innerHTML = cols.map(c => {
-        const items = list.filter(t => t.status === c.key);
+        const items = list.filter(t => shownStatus(t) === c.key);
         return `
           <div class="kanban-col" data-status="${c.key}">
             <div class="kanban-head">
@@ -735,11 +746,11 @@
           col.classList.remove('drag-over');
           const id = e.dataTransfer.getData('text/plain');
           const t = state.tasks.find(x => x.id === id);
-          if (t && t.status !== col.dataset.status) {
+          if (t && shownStatus(t) !== col.dataset.status) {
             setStatus(t, col.dataset.status);
             saveState();
             renderAll();
-            showToast(`Đã chuyển ${t.id} sang ${STATUS_LABELS[t.status]}`, 'success');
+            statusToast(t, `Đã chuyển ${t.id} sang ${STATUS_LABELS[t.status]}`);
           }
         });
       });
@@ -775,7 +786,7 @@
   document.getElementById('btn-email-selected').addEventListener('click', () => {
     const tasks = state.tasks.filter(t => selectedTaskIds.has(t.id));
     const emails = [...new Set(tasks.map(t => getMember(t.assigneeId)).filter(m => m.email && !m.inactive).map(m => m.email))];
-    const bodyLines = tasks.map(t => `- [${t.id}] ${t.title} | Hạn: ${formatDateVN(t.dueDate)} | Phụ trách: ${getMember(t.assigneeId).name} | Trạng thái: ${STATUS_LABELS[t.status]}`);
+    const bodyLines = tasks.map(t => `- [${t.id}] ${t.title} | Hạn: ${formatDateVN(t.dueDate)} | Phụ trách: ${getMember(t.assigneeId).name} | Trạng thái: ${STATUS_LABELS[shownStatus(t)]}`);
     const subj = `[TaskFlow] Nhắc tiến độ ${tasks.length} đầu mục công việc`;
     const body = `Chào Anh/Chị,\n\nNhờ Anh/Chị cập nhật tiến độ các công việc sau:\n\n${bodyLines.join('\n')}\n\nTrân trọng.`;
     window.location.href = `mailto:${encodeURIComponent(emails.join(','))}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
@@ -807,7 +818,7 @@
     document.getElementById('f-title').value = task ? task.title : '';
     document.getElementById('f-desc').value = task ? (task.description || '') : '';
     document.getElementById('f-assignee').value = task ? (task.assigneeId || '') : (currentUser?.id || '');
-    document.getElementById('f-status').value = task ? task.status : 'in_progress';
+    document.getElementById('f-status').value = task ? shownStatus(task) : 'in_progress';
     document.getElementById('f-priority').value = task ? task.priority : 'medium';
     document.getElementById('f-start').value = task ? (task.startDate || '') : toYMD(new Date());
     document.getElementById('f-due').value = task ? (task.dueDate || '') : addDays(new Date(), 7);
@@ -883,8 +894,12 @@
         return showToast(`${id} vừa bị người khác xóa nên không lưu được`, 'danger');
       }
       // Chỉ ghi các ô vừa sửa, để không đè lên ô người khác sửa trong lúc form đang mở
+      const wasOverdue = getDeadlineStatus(t, 0) === 'overdue';
       Object.keys(payload).forEach(k => { if (payload[k] !== formOriginal[k]) t[k] = payload[k]; });
-      showToast(`Đã cập nhật ${id}`, 'success');
+      // Việc từng được chọn Late bằng tay: gia hạn xong cũng trở về In process
+      if (t.status === 'todo' && payload.status === formOriginal.status && wasOverdue && getDeadlineStatus(t, 0) !== 'overdue') t.status = 'in_progress';
+      if (payload.status !== formOriginal.status) statusToast(t, `Đã cập nhật ${id}`);
+      else showToast(`Đã cập nhật ${id}`, 'success');
     } else {
       const newId = nextTaskId();
       state.tasks.unshift({ id: newId, createdDate: toYMD(new Date()), ...payload, comments: [] });
@@ -1113,7 +1128,7 @@
               return `
                 <tr>
                   <td style="padding:8px;border:1px solid #d9e1eb;font-weight:600;color:#475569;">${esc(t.id)}</td>
-                  <td style="padding:8px;border:1px solid #d9e1eb;color:#152233;"><strong>${esc(t.title)}</strong><br><span style="font-size:11px;color:#64748b;">${esc(STATUS_LABELS[t.status])} · ${t.progress || 0}%</span></td>
+                  <td style="padding:8px;border:1px solid #d9e1eb;color:#152233;"><strong>${esc(t.title)}</strong><br><span style="font-size:11px;color:#64748b;">${esc(STATUS_LABELS[shownStatus(t)])} · ${t.progress || 0}%</span></td>
                   <td style="padding:8px;border:1px solid #d9e1eb;color:#334155;">${esc(getMember(t.assigneeId).name)}</td>
                   <td style="padding:8px;border:1px solid #d9e1eb;white-space:nowrap;"><strong style="color:${color};">${formatDateVN(t.dueDate)}</strong><br><span style="font-size:11px;color:${color};">${note}</span></td>
                 </tr>
@@ -1548,7 +1563,12 @@
   let dragging = false;
   document.addEventListener('dragstart', () => { dragging = true; });
   document.addEventListener('dragend', () => { dragging = false; });
+  // Thả vào cột khác thì thẻ cũ bị vẽ lại, trình duyệt không báo dragend nữa
+  document.addEventListener('drop', () => { dragging = false; });
+  let renderedDay = toYMD(new Date());
   function renderIfIdle() {
+    // Trang mở qua đêm: vẽ lại để việc vừa quá hạn sang Late
+    if (toYMD(new Date()) !== renderedDay) { renderedDay = toYMD(new Date()); renderPending = true; }
     if (!renderPending) return;
     const el = document.activeElement;
     const busy = dragging || document.querySelector('.modal-backdrop.open') || (el && el.matches('main select, #view-email input, #view-email textarea'));
@@ -2055,7 +2075,7 @@
       PRIORITY_LABELS[t.priority] || t.priority,
       getMember(t.assigneeId).name, getMember(t.assigneeId).email, t.collaborators || '',
       t.startDate || '', t.dueDate || '', t.completedDate || '',
-      STATUS_LABELS[t.status] || t.status, t.notes || ''
+      STATUS_LABELS[shownStatus(t)] || t.status, t.notes || ''
     ].map(csvEsc).join(','));
     const content = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
     downloadFile('cong-viec-ssqa.csv', content, 'text/csv;charset=utf-8;');
