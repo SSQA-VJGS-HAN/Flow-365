@@ -252,9 +252,9 @@
         <div class="kpi-meta"><span class="badge badge-success">${pct}% hoàn thành</span> ${done}/${total} việc</div>
       </button>
       <button class="kpi-card" data-kpi="in_progress">
-        <div class="kpi-label">Đang thực hiện / Duyệt</div>
+        <div class="kpi-label">Đang thực hiện</div>
         <div class="kpi-value" style="color:var(--primary);">${inProg}</div>
-        <div class="kpi-meta">Theo sát tiến độ tuần này</div>
+        <div class="kpi-meta">Theo sát tiến độ</div>
       </button>
       <button class="kpi-card warning" data-kpi="soon">
         <div class="kpi-label">Sắp đến hạn (${soonDays} ngày)</div>
@@ -264,7 +264,7 @@
       <button class="kpi-card danger" data-kpi="overdue">
         <div class="kpi-label">Đang quá hạn</div>
         <div class="kpi-value">${overdue}</div>
-        <div class="kpi-meta">Ưu tiên xử lý &amp; gửi mail</div>
+        <div class="kpi-meta">Ưu tiên xử lý sớm</div>
       </button>
     `;
     document.querySelectorAll('.kpi-card').forEach(card => {
