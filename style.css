@@ -783,7 +783,10 @@ tbody tr:last-child td { border-bottom: none; }
   gap: 12px;
 }
 .modal-header h3 { margin: 0; font-size: 16px; font-weight: 700; }
-.modal-body { padding: 18px 20px; overflow-y: auto; }
+/* Form co lại theo chiều cao màn hình để phần nội dung cuộn và hàng nút Lưu luôn hiện */
+.modal > form { display: flex; flex-direction: column; min-height: 0; }
+.modal-body { padding: 18px 20px; overflow-y: auto; min-height: 0; }
+.modal-header, .modal-footer { flex-shrink: 0; }
 .modal-footer {
   padding: 14px 20px;
   border-top: 1px solid var(--border);
