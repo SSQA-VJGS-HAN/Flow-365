@@ -1,12 +1,12 @@
 {
-  "name": "Công việc phòng SSQA",
-  "short_name": "SSQA",
+  "name": "SSQ-Track",
+  "short_name": "SSQ-Track",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f5f7fa",
-  "theme_color": "#0f6cbd",
+  "theme_color": "#74102a",
   "icons": [
     {
       "src": "icon-192.png",
