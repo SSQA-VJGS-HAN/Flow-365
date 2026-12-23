@@ -18,6 +18,7 @@
     <span id="test-text">CHẠY THỬ: dữ liệu mẫu, không ảnh hưởng dữ liệu của phòng</span>
     <button class="btn btn-sm" id="btn-test-load">Nạp bản sao dữ liệu thật</button>
     <button class="btn btn-sm" id="btn-test-sample" hidden>Về dữ liệu mẫu</button>
+    <button class="btn btn-sm" id="btn-test-account">Thử tài khoản khác</button>
     <input type="file" id="test-file" accept=".json,application/json" hidden />
   </div>
   <header class="topbar">
@@ -43,7 +44,13 @@
 
       <div class="topbar-actions">
         <button class="sync-pill" id="sync-status-pill" title="Bấm để lấy dữ liệu mới"><span class="sync-dot local"></span><span id="sync-status-text"></span></button>
-        <button class="btn btn-sm" id="btn-user" title="Người đang sử dụng" style="display:none;"></button>
+        <div class="user-box">
+          <button class="btn btn-sm" id="btn-user" title="Tài khoản của bạn" aria-haspopup="menu" aria-expanded="false" style="display:none;"></button>
+          <div class="user-menu" id="user-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="menu-profile">Profile</button>
+            <button type="button" role="menuitem" id="menu-logout">Log out</button>
+          </div>
+        </div>
         <button class="btn btn-icon" id="theme-toggle" title="Đổi giao diện sáng / tối" aria-label="Đổi giao diện sáng / tối">☾</button>
         <button class="btn btn-primary" id="btn-new-task">+ <span class="btn-label-hide-sm">Thêm việc</span></button>
       </div>
@@ -395,6 +402,7 @@
             <h4>Phiên bản 7 <span>đang thử</span></h4>
             <ul>
               <li>Màn hình tải mới có hình máy bay.</li>
+              <li>Bấm vào tên ở góc trên để mở Profile hoặc Log out.</li>
             </ul>
           </div>
           <div class="version" data-version="6">
@@ -566,9 +574,6 @@
             </div>
           </div>
           <label class="check-row"><input type="checkbox" id="m-inactive" /> Đã nghỉ (ẩn khỏi thống kê, giao việc và email; việc cũ vẫn giữ)</label>
-          <div class="account-row" id="m-account" hidden>
-            <button type="button" class="btn btn-sm btn-sign-out">Đăng xuất</button>
-          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-danger" id="btn-delete-member" style="display:none;">Xóa thành viên</button>

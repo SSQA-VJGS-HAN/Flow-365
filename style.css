@@ -973,7 +973,13 @@ button.activity-title:hover { background: var(--bg-subtle); }
 @media (max-height: 480px) { .filter-sticky { position: static; } #tasks-list-wrap th { top: var(--topbar-h, 60px); } }
 @media (max-height: 480px) and (max-width: 1240px) { #tasks-list-wrap th { top: 0; } }
 
-.account-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.user-box { position: relative; }
+.user-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; min-width: 150px; padding: 6px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.user-menu button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: transparent; text-align: left; font-size: 13px; font-weight: 500; cursor: pointer; }
+.user-menu button:hover, .user-menu button:focus-visible { background: var(--bg-subtle); }
+#menu-logout { color: var(--danger); }
+.spotlight { animation: spotlight 2.4s ease-out; }
+@keyframes spotlight { 0%, 60% { box-shadow: 0 0 0 3px var(--primary); } 100% { box-shadow: 0 0 0 3px transparent; } }
 
 /* Lịch sử cập nhật phiên bản */
 .data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 16px; }

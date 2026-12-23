@@ -953,7 +953,7 @@
       const over = list.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').length;
       const done = list.filter(t => t.status === 'done').length;
       return `
-        <div class="member-card">
+        <div class="member-card" data-member="${esc(m.id)}">
           <div class="member-top">
             <div class="member-info">
               ${avatarHTML(m, 40)}
@@ -982,7 +982,7 @@
     document.getElementById('team-retired').innerHTML = retired.length ? `
       <h3 class="card-title">Đã nghỉ</h3>
       ${retired.map(m => `
-        <div class="retired-row">
+        <div class="retired-row" data-member="${esc(m.id)}">
           <span>${esc(m.name)}</span>
           <button class="btn btn-sm" data-view-member-tasks="${esc(m.id)}">Xem công việc cũ</button>
           <button class="btn btn-sm" data-edit-member="${esc(m.id)}">Sửa</button>
@@ -1038,7 +1038,6 @@
       input.title = 'Email này đang dùng để đăng nhập';
     }
     document.getElementById('m-avatar-group').hidden = !(mem && currentUser && (mem.id === currentUser.id || isManager()));
-    document.getElementById('m-account').hidden = !(mem && currentUser && mem.id === currentUser.id && store && store.kind === 'firebase');
     renderFormAvatar();
     document.getElementById('btn-delete-member').style.display = mem && state.members.length > 1 ? 'inline-flex' : 'none';
     openModal('member-modal');
@@ -1846,7 +1845,7 @@
       : state.members.find(m => m.id === (readLocal(USER_KEY) || {}).id);
     if (known) setUser(known);
     else if (email) setUser({ id: '', name: email });
-    // Bản chạy thử không có đăng nhập: mở luôn với tài khoản người quản lý, bấm vào tên để thử tài khoản khác
+    // Bản chạy thử không có đăng nhập: mở luôn với tài khoản người quản lý, nút ở dải vàng để thử tài khoản khác
     else if (store.kind === 'sample') setUser(state.members.find(m => m.id === MANAGER_ID) || state.members[0]);
     else askUser();
   }
@@ -1889,12 +1888,37 @@
     });
     saveState({ quiet: true });
   }
+  // Menu ở tên người dùng: Profile và Log out
+  const userMenu = document.getElementById('user-menu');
+  function toggleUserMenu(open) {
+    userMenu.hidden = !open;
+    document.getElementById('btn-user').setAttribute('aria-expanded', String(open));
+  }
   document.getElementById('btn-user').addEventListener('click', () => {
     if (!store) return;
-    if (store.kind !== 'firebase') askUser();
-    else if (currentUser.id && state.members.some(m => m.id === currentUser.id)) openMemberModal(currentUser.id);
-    else if (confirm('Đăng xuất khỏi web?')) signOut();
+    document.getElementById('menu-profile').hidden = !state.members.some(m => m.id === currentUser.id);
+    toggleUserMenu(userMenu.hidden);
   });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.user-box')) toggleUserMenu(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || userMenu.hidden) return;
+    toggleUserMenu(false);
+    document.getElementById('btn-user').focus();
+  });
+  document.getElementById('menu-profile').addEventListener('click', () => {
+    toggleUserMenu(false);
+    switchView('team');
+    const card = [...document.querySelectorAll('#view-team [data-member]')].find(el => el.dataset.member === currentUser.id);
+    if (!card) return;
+    card.scrollIntoView({ block: 'center' });
+    card.classList.add('spotlight');
+  });
+  document.getElementById('menu-logout').addEventListener('click', () => {
+    toggleUserMenu(false);
+    if (store.kind === 'firebase') signOut();
+    else askUser();
+  });
+  document.getElementById('btn-test-account').addEventListener('click', () => { if (store) askUser(); });
   document.getElementById('sync-status-pill').addEventListener('click', async () => {
     if (needPermission) {
       if (await store.dir.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
