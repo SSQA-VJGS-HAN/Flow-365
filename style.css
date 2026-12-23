@@ -494,16 +494,24 @@ button.sync-pill { cursor: pointer; white-space: nowrap; }
 .donut-stats {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-width: 160px;
+  min-width: 180px;
 }
 .donut-stat-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
 }
+.donut-card { display: flex; flex-direction: column; }
+.donut-card .card-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.donut-seg, .donut-stat-row { transition: opacity 0.2s, stroke-width 0.2s, background 0.2s; }
+.hovering .donut-seg:not(.on) { opacity: 0.25; }
+.hovering .donut-stat-row:not(.on) { opacity: 0.45; }
+.donut-seg.on { stroke-width: 30px; }
+.donut-stat-row.on { background: var(--bg-hover); font-weight: 700; }
 
 /* Tables */
 .table-wrap { overflow-x: auto; }

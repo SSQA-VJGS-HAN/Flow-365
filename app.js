@@ -284,26 +284,28 @@
       { key: 'review', label: 'On hold', color: 'var(--warning)', count: filtered.filter(t => t.status === 'review').length },
       { key: 'todo', label: 'Late', color: 'var(--danger)', count: filtered.filter(t => shownStatus(t) === 'todo').length }
     ];
-    const r = 60, circ = 2 * Math.PI * r;
-    let offset = 0;
+    const r = 60;
+    const point = (share) => `${80 + r * Math.sin(share * 2 * Math.PI)} ${80 - r * Math.cos(share * 2 * Math.PI)}`;
+    let from = 0;
     const segments = total > 0 ? statusSeries.map(s => {
       if (s.count === 0) return '';
-      const dash = (s.count / total) * circ;
-      const el = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${s.color}" stroke-width="22" stroke-dasharray="${dash} ${circ}" stroke-dashoffset="${-offset}" transform="rotate(-90 80 80)"/>`;
-      offset += dash;
-      return el;
+      const start = from;
+      from += s.count / total;
+      // Một trạng thái chiếm 100% thì cung không được khép kín hẳn, nếu không trình duyệt sẽ không vẽ
+      const end = Math.min(from, start + 0.9999);
+      return `<path class="donut-seg" data-status="${s.key}" d="M ${point(start)} A ${r} ${r} 0 ${end - start > 0.5 ? 1 : 0} 1 ${point(end)}" fill="none" stroke="${s.color}" stroke-width="22"/>`;
     }).join('') : `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="22"/>`;
 
     document.getElementById('status-donut').innerHTML = `
       <div class="donut-layout">
         <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Biểu đồ tròn phân bổ trạng thái">
           ${segments}
-          <text x="80" y="75" text-anchor="middle" fill="var(--text)" font-size="24" font-weight="700" class="tabular">${pct}%</text>
-          <text x="80" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="12">Hoàn thành</text>
+          <text x="80" y="75" text-anchor="middle" fill="var(--text)" font-size="24" font-weight="700" class="tabular" id="donut-pct">${pct}%</text>
+          <text x="80" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="12" id="donut-label">Hoàn thành</text>
         </svg>
         <div class="donut-stats">
           ${statusSeries.map(s => `
-            <div class="donut-stat-row">
+            <div class="donut-stat-row" data-status="${s.key}">
               <span class="legend-item"><i class="legend-swatch" style="background:${s.color}"></i>${s.label}</span>
               <strong class="tabular">${s.count}</strong>
             </div>
@@ -311,6 +313,18 @@
         </div>
       </div>
     `;
+
+    // Rê chuột vào một phần biểu đồ hoặc dòng chú thích: cả hai cùng sáng, ở giữa hiện tỷ lệ của phần đó
+    const donut = document.querySelector('#status-donut .donut-layout');
+    const highlight = (key) => {
+      const s = total > 0 && statusSeries.find(x => x.key === key);
+      donut.classList.toggle('hovering', Boolean(s));
+      donut.querySelectorAll('[data-status]').forEach(el => el.classList.toggle('on', Boolean(s) && el.dataset.status === key));
+      document.getElementById('donut-pct').textContent = `${s ? Math.round((s.count / total) * 100) : pct}%`;
+      document.getElementById('donut-label').textContent = s ? s.label : 'Hoàn thành';
+    };
+    donut.addEventListener('mouseover', (e) => highlight(e.target.closest('[data-status]')?.dataset.status));
+    donut.addEventListener('mouseleave', () => highlight());
 
     // Member workload chart
     const memberRows = activeMembers().map(m => {
