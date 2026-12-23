@@ -1795,6 +1795,30 @@
     document.getElementById('gate-error').textContent = error || '';
     gate.style.display = 'grid';
   }
+  // Màn hình tải có máy bay: phần hình nằm sẵn trong index.html nên hiện ngay, không chờ dữ liệu
+  const LOADING_LINES = [
+    'Máy bay đang lăn bánh...',
+    'Xin thắt dây an toàn, dữ liệu sắp cất cánh...',
+    'Đang xếp công việc lên khoang hành lý...',
+    'Đang xin đài kiểm soát cho phép cất cánh...',
+    'Tổ bay đang đếm lại deadline...',
+    'Đang bay qua một đám mây dữ liệu...',
+    'Tiếp viên đang mang danh sách việc ra cho bạn...'
+  ];
+  const LOADING_HTML = document.getElementById('gate-body').innerHTML;
+  function nextLoadingLine() {
+    const el = document.querySelector('#gate .loading-text');
+    if (!el) return;
+    const others = LOADING_LINES.filter(line => line !== el.textContent);
+    el.textContent = others[Math.floor(Math.random() * others.length)];
+  }
+  function showLoading() {
+    if (document.querySelector('#gate .loading') && document.getElementById('gate').style.display !== 'none') return;
+    showGate(LOADING_HTML);
+    nextLoadingLine();
+  }
+  nextLoadingLine();
+  setInterval(nextLoadingLine, 2500);
   function hideGate() { document.getElementById('gate').style.display = 'none'; }
 
   async function openStore(nextStore, email) {
@@ -2014,14 +2038,14 @@
   }
 
   function startFirebase() {
-    showGate('<h2>Đang mở...</h2>');
+    showLoading();
     backend = window.ssqaFirebase(FIREBASE_CONFIG);
     backend.onUser(async (user) => {
       if (store && store.close) store.close();
       store = null;
       document.getElementById('btn-user').style.display = 'none';
       if (!user) { setSyncStatus('off'); return signInGate(); }
-      showGate('<h2>Đang tải dữ liệu...</h2>');
+      showLoading();
       try {
         await openFirebase(user);
       } catch (err) {
@@ -2074,6 +2098,8 @@
   async function start() {
     if (TEST_MODE) {
       initTestMode();
+      // Bản chạy thử đọc dữ liệu tức thì, nên giữ màn hình tải 2 giây để còn nhìn thấy. Web của phòng không chờ
+      await new Promise(resolve => setTimeout(resolve, 2000));
       return openStore(sampleStore());
     }
     await reloadIfOutdated();

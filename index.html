@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SSQ-Track | VJGS HAN</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="icon-32.png?v=6" sizes="32x32" />
-  <link rel="icon" href="icon-192.png?v=6" sizes="192x192" />
+  <link rel="icon" href="icon-32.png?v=7" sizes="32x32" />
+  <link rel="icon" href="icon-192.png?v=7" sizes="192x192" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="SSQ-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
-  <meta name="phien-ban" content="6" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <meta name="phien-ban" content="7" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div class="test-banner">
@@ -23,7 +23,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <img class="brand-logo" src="icon-192.png?v=6" alt="" />
+        <img class="brand-logo" src="icon-192.png?v=7" alt="" />
         <div class="brand-text">
           <h1><b class="brand-ssq">SSQ-</b><b class="brand-track">Track</b></h1>
           <span>Security, Safety &amp; Quality Assurance - VJGS HAN</span>
@@ -52,7 +52,29 @@
 
   <div id="gate" class="gate">
     <div class="gate-card">
-      <div id="gate-body"></div>
+      <div id="gate-body">
+        <!-- Màn hình tải: hiện ngay khi mở web. Các câu nói đổi trong app.js, mục LOADING_LINES -->
+        <div class="loading" role="status">
+          <svg viewBox="0 0 320 130" aria-hidden="true">
+            <g class="cloud cloud-far"><path d="M0 0h44a9 9 0 0 0-3-17 15 15 0 0 0-28-4A11 11 0 0 0 0 0z"/></g>
+            <g class="cloud cloud-near"><path d="M0 0h60a12 12 0 0 0-4-23 20 20 0 0 0-37-6A15 15 0 0 0 0 0z"/></g>
+            <g class="cloud cloud-low"><path d="M0 0h36a8 8 0 0 0-3-15 12 12 0 0 0-22-3A9 9 0 0 0 0 0z"/></g>
+            <path class="trail" d="M18 72H96"/>
+            <path class="trail trail-2" d="M36 84H100"/>
+            <g class="plane">
+              <path d="M112 62 100 36h17l20 24z" fill="#c8102e"/>
+              <path d="M106 66q3-12 26-13h58q28 1 33 17-3 14-33 15h-52q-26-2-32-19z" fill="#fff" stroke="#1a4480" stroke-width="2.5"/>
+              <path d="M112 76q8 8 26 9h52q20-1 28-7-52 5-106-2z" fill="#c8102e"/>
+              <g fill="#5aa9e6"><circle cx="138" cy="66" r="3.4"/><circle cx="151" cy="66" r="3.4"/><circle cx="164" cy="66" r="3.4"/><circle cx="177" cy="66" r="3.4"/></g>
+              <circle class="eye" cx="201" cy="65" r="4.2" fill="#152233"/><circle cx="202.5" cy="63.5" r="1.4" fill="#fff"/>
+              <circle cx="195" cy="73" r="3" fill="#f7a8b8"/>
+              <path d="M204 73q5 4 9-1" fill="none" stroke="#152233" stroke-width="2" stroke-linecap="round"/>
+              <path d="M150 75h24l-26 28h-13z" fill="#1a4480"/>
+            </g>
+          </svg>
+          <p class="loading-text">Máy bay đang lăn bánh...</p>
+        </div>
+      </div>
       <p id="gate-error" class="gate-error" role="alert"></p>
     </div>
   </div>
@@ -369,6 +391,12 @@
         <!-- Thêm phiên bản mới lên đầu. data-version phải trùng với số ở dòng "phien-ban" đầu file.
              Ai cũng xem được file này trên GitHub, nên không ghi tên nhân viên hay nội dung công việc. -->
         <div class="card-body version-list">
+          <div class="version" data-version="7">
+            <h4>Phiên bản 7 <span>đang thử</span></h4>
+            <ul>
+              <li>Màn hình tải mới có hình máy bay.</li>
+            </ul>
+          </div>
           <div class="version" data-version="6">
             <h4>Phiên bản 6 <span>24/12/2026</span></h4>
             <ul>
@@ -556,8 +584,8 @@
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script src="lib/firebase.js"></script>
-  <script src="config.js?v=6"></script>
-  <script src="du-lieu-mau.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="config.js?v=7"></script>
+  <script src="du-lieu-mau.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

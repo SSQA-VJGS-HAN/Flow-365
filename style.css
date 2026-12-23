@@ -992,3 +992,28 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .gate-accounts { display: grid; gap: 8px; }
 .gate-accounts .btn { justify-content: flex-start; gap: 10px; text-align: left; }
 .gate-accounts small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); }
+
+/* Màn hình tải có máy bay */
+.gate-card:has(.loading) { border-color: transparent; background: transparent; text-align: center; }
+.loading svg { display: block; -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); width: 100%; max-width: 360px; margin: 0 auto; overflow: hidden; }
+.gate-card .loading-text { min-height: 24px; margin: 8px 0 0; font-size: 16px; font-weight: 600; color: var(--text); }
+.cloud { fill: var(--border); animation: cloud-drift 7s linear infinite; }
+.cloud-near { fill: var(--border-strong); opacity: 0.55; animation-duration: 4.5s; animation-delay: -2s; }
+.cloud-low { animation-duration: 6s; animation-delay: -4s; }
+.cloud-far { --y: 34px; }
+.cloud-near { --y: 122px; }
+.cloud-low { --y: 62px; }
+@keyframes cloud-drift { from { transform: translate(330px, var(--y)); } to { transform: translate(-70px, var(--y)); } }
+.plane { animation: plane-fly 2.4s ease-in-out infinite alternate; transform-origin: 160px 70px; }
+@keyframes plane-fly { from { transform: translateY(5px) rotate(1.5deg); } to { transform: translateY(-8px) rotate(-4deg); } }
+.eye { animation: plane-blink 3.2s infinite; transform-origin: 201px 65px; }
+@keyframes plane-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.trail { fill: none; stroke: var(--border-strong); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 14 12; animation: trail-move 0.8s linear infinite; }
+.trail-2 { animation-duration: 1.1s; }
+@keyframes trail-move { to { stroke-dashoffset: 26; } }
+@media (prefers-reduced-motion: reduce) {
+  .cloud, .plane, .eye, .trail { animation: none; }
+  .cloud-far { transform: translate(40px, 34px); }
+  .cloud-near { transform: translate(236px, 122px); }
+  .cloud-low { transform: translate(262px, 50px); }
+}
