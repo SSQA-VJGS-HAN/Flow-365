@@ -631,6 +631,8 @@
     document.getElementById('selected-count').textContent = selectedTaskIds.size;
     selBtn.style.display = selectedTaskIds.size > 0 ? 'inline-flex' : 'none';
 
+    document.getElementById('tasks-total').innerHTML = `Tổng: <strong class="tabular">${list.length}</strong> việc${list.length < state.tasks.length ? ` theo bộ lọc (tất cả có ${state.tasks.length} việc)` : ''}`;
+
     if (taskViewMode === 'list') {
       const tbody = document.getElementById('tasks-tbody');
       if (!list.length) {
@@ -762,8 +764,24 @@
 
   document.getElementById('tasks-view-list').addEventListener('click', () => { taskViewMode = 'list'; renderTasks(); });
   document.getElementById('tasks-view-kanban').addEventListener('click', () => { taskViewMode = 'kanban'; renderTasks(); });
+  // Khung lọc và hàng tiêu đề cột luôn nằm ngay dưới thanh đầu trang: đo chiều cao thật vì chúng xuống dòng trên màn hình hẹp
+  const topbar = document.querySelector('.topbar');
+  const filterBox = document.getElementById('task-filters');
+  const measure = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--topbar-h', `${Math.floor(topbar.getBoundingClientRect().height)}px`);
+    document.documentElement.style.setProperty('--filter-h', `${Math.floor(filterBox.getBoundingClientRect().height)}px`);
+  });
+  measure.observe(topbar);
+  measure.observe(filterBox);
+  // Đang cuộn giữa danh sách mà đổi bộ lọc thì quay về đầu kết quả
+  function scrollToListTop() {
+    document.querySelector('#tasks-list-wrap .table-wrap').scrollTop = 0;
+    const list = document.getElementById(taskViewMode === 'list' ? 'tasks-list-wrap' : 'tasks-kanban-wrap');
+    const hidden = filterBox.getBoundingClientRect().bottom - list.getBoundingClientRect().top;
+    if (hidden > 0) window.scrollBy(0, -hidden);
+  }
   ['task-search', 'task-assignee-filter', 'task-status-filter', 'task-deadline-filter'].forEach(id => {
-    document.getElementById(id).addEventListener(id === 'task-search' ? 'input' : 'change', renderTasks);
+    document.getElementById(id).addEventListener(id === 'task-search' ? 'input' : 'change', () => { renderTasks(); scrollToListTop(); });
   });
   document.getElementById('task-clear-filters').addEventListener('click', () => {
     document.getElementById('task-search').value = '';
@@ -771,6 +789,7 @@
     document.getElementById('task-status-filter').value = 'all';
     document.getElementById('task-deadline-filter').value = 'all';
     renderTasks();
+    scrollToListTop();
   });
   document.getElementById('check-all-tasks').addEventListener('change', (e) => {
     const list = getFilteredTasks();

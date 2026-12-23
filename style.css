@@ -948,3 +948,27 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .month-seg { flex: 1 1 0; min-height: 0; display: grid; place-items: center; overflow: hidden; font-size: 12px; font-weight: 600; line-height: 1; color: var(--bg-elevated); }
 .month-label { padding: 8px 0; text-align: center; font-size: 12px; font-weight: 500; color: var(--text-muted); }
 .month-col.current .month-label { color: var(--primary); font-weight: 700; }
+
+/* Tab Công việc: khung lọc, hàng tiêu đề cột và dòng tổng luôn hiện khi cuộn */
+.filter-sticky { position: sticky; top: var(--topbar-h, 60px); z-index: 20; margin-top: -10px; padding: 10px 0 12px; background: var(--bg); }
+.filter-sticky .filter-bar { margin-bottom: 0; }
+#tasks-list-wrap .table-wrap { overflow: visible; }
+#tasks-list-wrap table { border-collapse: separate; border-spacing: 0; }
+#tasks-list-wrap th { position: sticky; top: calc(var(--topbar-h, 60px) + var(--filter-h, 80px)); z-index: 10; }
+#tasks-list-wrap th:first-child { border-top-left-radius: var(--radius-md); }
+#tasks-list-wrap th:last-child { border-top-right-radius: var(--radius-md); }
+.table-total { position: sticky; bottom: 0; z-index: 10; padding: 10px 14px; border-top: 1px solid var(--border-strong); border-radius: 0 0 var(--radius-md) var(--radius-md); background: var(--bg-elevated); font-size: 13px; color: var(--text-secondary); }
+.table-total strong { font-size: 15px; color: var(--text); }
+/* Màn hình hẹp: bảng rộng hơn màn hình nên cuộn trong khung riêng, tiêu đề cột vẫn đứng yên */
+@media (max-width: 1240px) {
+  #tasks-list-wrap .table-wrap { overflow: auto; max-height: calc(100dvh - var(--topbar-h, 60px) - var(--filter-h, 80px) - 68px); min-height: 200px; }
+  #tasks-list-wrap th { top: 0; }
+}
+@media (max-width: 860px) {
+  .filter-sticky .filter-bar { gap: 8px; padding: 8px; }
+  .filter-sticky .search-wrap { flex-basis: 100%; }
+  .filter-sticky select { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 2px; font-size: 12px; }
+}
+/* Điện thoại xoay ngang: nhường chỗ cho danh sách */
+@media (max-height: 480px) { .filter-sticky { position: static; } #tasks-list-wrap th { top: var(--topbar-h, 60px); } }
+@media (max-height: 480px) and (max-width: 1240px) { #tasks-list-wrap th { top: 0; } }

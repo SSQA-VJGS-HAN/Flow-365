@@ -183,27 +183,29 @@
         </div>
       </div>
 
-      <div class="filter-bar">
-        <div class="search-wrap">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="task-search" placeholder="Tìm theo mã, tiêu đề, ghi chú..." />
+      <div class="filter-sticky" id="task-filters">
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="task-search" placeholder="Tìm theo mã, tiêu đề, ghi chú..." />
+          </div>
+          <select id="task-assignee-filter"><option value="all">Mọi người</option></select>
+          <select id="task-status-filter">
+            <option value="all">Mọi trạng thái</option>
+            <option value="todo">Late</option>
+            <option value="in_progress">In process</option>
+            <option value="review">On hold</option>
+            <option value="done">Done</option>
+          </select>
+          <select id="task-deadline-filter">
+            <option value="all">Mọi thời hạn</option>
+            <option value="overdue">Quá hạn</option>
+            <option value="soon">Sắp đến hạn</option>
+            <option value="ontrack">Đúng hạn</option>
+            <option value="nodue">Chưa có hạn</option>
+          </select>
+          <button class="btn btn-sm" id="task-clear-filters">Xóa lọc</button>
         </div>
-        <select id="task-assignee-filter"><option value="all">Mọi người</option></select>
-        <select id="task-status-filter">
-          <option value="all">Mọi trạng thái</option>
-          <option value="todo">Late</option>
-          <option value="in_progress">In process</option>
-          <option value="review">On hold</option>
-          <option value="done">Done</option>
-        </select>
-        <select id="task-deadline-filter">
-          <option value="all">Mọi thời hạn</option>
-          <option value="overdue">Quá hạn</option>
-          <option value="soon">Sắp đến hạn</option>
-          <option value="ontrack">Đúng hạn</option>
-          <option value="nodue">Chưa có hạn</option>
-        </select>
-        <button class="btn btn-sm" id="task-clear-filters">Xóa lọc</button>
       </div>
 
       <div class="card" id="tasks-list-wrap">
@@ -225,6 +227,7 @@
             <tbody id="tasks-tbody"></tbody>
           </table>
         </div>
+        <div class="table-total" id="tasks-total" role="status"></div>
       </div>
 
       <div class="kanban-grid" id="tasks-kanban-wrap" style="display:none;"></div>
