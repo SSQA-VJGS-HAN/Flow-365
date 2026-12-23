@@ -5,7 +5,7 @@
   let bannerDismissed = false;
   let currentView = 'dashboard';
   let taskViewMode = 'list';
-  let sortState = { key: 'dueDate', dir: 'asc' };
+  let sortState = { key: 'id', dir: 'desc' };
   let selectedTaskIds = new Set();
 
   const STATUS_LABELS = {
@@ -63,6 +63,11 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+  // Ảnh đại diện (nếu có) hoặc chữ viết tắt trên nền màu
+  function avatarHTML(member, size = 26) {
+    const photo = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(member.avatar || '') ? `<img src="${member.avatar}" alt="" />` : esc(initials(member.name));
+    return `<span class="avatar" title="${esc(member.name)}" style="width:${size}px;height:${size}px;font-size:${Math.max(9, Math.round(size * 0.4))}px;background:${esc(member.color)}">${photo}</span>`;
   }
   function initials(name) {
     const parts = String(name || '?').trim().split(/\s+/);
@@ -315,7 +320,7 @@
       return `
         <div class="chart-row" data-member="${esc(r.member.id)}" title="${esc(r.member.name)}: ${r.total} việc (${r.over} quá hạn)">
           <div class="chart-name">
-            <span class="avatar" style="width:22px;height:22px;font-size:10px;background:${esc(r.member.color)}">${esc(initials(r.member.name))}</span>
+            ${avatarHTML(r.member, 22)}
             <span>${esc(r.member.name)}</span>
           </div>
           <div class="stacked-track">
@@ -458,6 +463,7 @@
     if (ev.field === 'comments') return `đã thêm ghi chú: ${show(ev.to)}`;
     if (ev.field === 'inactive') return ev.to ? 'đã đánh dấu đã nghỉ' : 'đã bỏ đánh dấu đã nghỉ';
     if (ev.field === 'color') return 'đã đổi màu';
+    if (ev.field === 'avatar') return ev.to ? 'đã đổi ảnh đại diện' : 'đã bỏ ảnh đại diện';
     const label = FIELD_LABELS[ev.field] || ev.field;
     if (ev.to === '' || ev.to === null) return `đã xóa ${label}${ev.from ? ` ${show(ev.from)}` : ''}`;
     if (ev.field === 'description' || ev.field === 'notes') return `đã sửa ${label}: ${show(ev.to)}`;
@@ -484,7 +490,7 @@
       const who = actor(ev);
       const time = new Date(ev.t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
       return `<div class="activity-line">
-        <span class="avatar" title="${esc(who.name)}" style="background:${esc(who.color)}">${esc(initials(who.name))}</span>
+        ${avatarHTML(who, 22)}
         <span class="activity-text">${esc(who.label)} ${activityText(ev)}</span>
         <time class="tabular">${time}</time>
       </div>`;
@@ -523,7 +529,7 @@
     const inMonth = done.filter(t => (t.completedDate || '').startsWith(month));
     const rows = activeMembers()
       .filter(m => assigneeFilter === 'all' || m.id === assigneeFilter)
-      .map(m => ({ name: m.name, color: m.color, count: inMonth.filter(t => t.assigneeId === m.id).length }))
+      .map(m => ({ name: m.name, color: m.color, avatar: m.avatar, count: inMonth.filter(t => t.assigneeId === m.id).length }))
       .sort((a, b) => b.count - a.count);
     const counts = rows.map(r => r.count);
     const unassigned = inMonth.filter(t => !state.members.some(m => m.id === t.assigneeId)).length;
@@ -532,7 +538,7 @@
     document.getElementById('completed-list').innerHTML = rows.map(r => `
       <div class="completed-row">
         <span class="completed-count tabular${r.count ? '' : ' zero'}">${r.count}</span>
-        <span class="avatar" style="background:${esc(r.color)}">${esc(initials(r.name))}</span>
+        ${avatarHTML(r)}
         <span>${esc(r.name)}</span>
       </div>`).join('');
 
@@ -588,6 +594,7 @@
     const dir = sortState.dir === 'asc' ? 1 : -1;
     list.sort((a, b) => {
       const k = sortState.key;
+      if (k === 'id') return a.id.localeCompare(b.id, 'vi', { numeric: true }) * dir;
       if (k === 'priority') return ((PRIORITY_WEIGHT[a.priority] || 0) - (PRIORITY_WEIGHT[b.priority] || 0)) * dir;
       if (k === 'progress') return ((a.progress || 0) - (b.progress || 0)) * dir;
       if (k === 'assignee') return getMember(a.assigneeId).name.localeCompare(getMember(b.assigneeId).name, 'vi') * dir;
@@ -629,7 +636,7 @@
             </td>
             <td>
               <div class="assignee-cell">
-                <span class="avatar" style="background:${esc(mem.color)}">${esc(initials(mem.name))}</span>
+                ${avatarHTML(mem)}
                 <span>${esc(mem.name)}</span>
               </div>
             </td>
@@ -703,7 +710,7 @@
                   </div>
                   <div class="kanban-foot">
                     <div class="assignee-cell" style="font-size:12px;">
-                      <span class="avatar" style="width:22px;height:22px;font-size:10px;background:${esc(mem.color)}">${esc(initials(mem.name))}</span>
+                      ${avatarHTML(mem, 22)}
                       <span>${esc(mem.name.split(' ').slice(-2).join(' '))}</span>
                     </div>
                     <span class="tabular" style="font-size:12px;font-weight:600;color:var(--text-secondary);">${t.progress || 0}%</span>
@@ -912,7 +919,7 @@
         <div class="member-card">
           <div class="member-top">
             <div class="member-info">
-              <span class="avatar" style="width:40px;height:40px;font-size:14px;background:${esc(m.color)}">${esc(initials(m.name))}</span>
+              ${avatarHTML(m, 40)}
               <div style="min-width:0;">
                 <div style="font-weight:700;font-size:14px;">${esc(m.name)}</div>
                 <div style="font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;">${esc(m.email)}</div>
@@ -980,9 +987,50 @@
     document.getElementById('m-role').value = mem ? (mem.role || '') : '';
     document.getElementById('m-color').value = mem ? (mem.color || '#0f6cbd') : '#0f6cbd';
     document.getElementById('m-inactive').checked = Boolean(mem && mem.inactive);
+    formAvatar = mem ? (mem.avatar || '') : '';
+    document.getElementById('m-avatar-group').hidden = !(mem && currentUser && [mem.id, MANAGER_ID].includes(currentUser.id));
+    renderFormAvatar();
     document.getElementById('btn-delete-member').style.display = mem && state.members.length > 1 ? 'inline-flex' : 'none';
     openModal('member-modal');
   }
+  // Ảnh được cắt vuông, thu nhỏ rồi lưu cùng dữ liệu của phòng, nên chỉ người đăng nhập mới xem được
+  const MANAGER_ID = 'u6';
+  const AVATAR_PX = 128;
+  let formAvatar = '';
+  function renderFormAvatar() {
+    document.getElementById('m-avatar-preview').innerHTML = avatarHTML({
+      name: document.getElementById('m-name').value || '?', color: document.getElementById('m-color').value, avatar: formAvatar
+    }, 56);
+    document.getElementById('btn-avatar-clear').hidden = !formAvatar;
+  }
+  async function readAvatar(file) {
+    const img = await createImageBitmap(file);
+    const side = Math.min(img.width, img.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = AVATAR_PX;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, AVATAR_PX, AVATAR_PX);
+    ctx.imageSmoothingQuality = 'high';
+    // Ảnh dọc: lấy phần phía trên nhiều hơn vì khuôn mặt thường nằm ở đó
+    ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 4, side, side, 0, 0, AVATAR_PX, AVATAR_PX);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  }
+  document.getElementById('btn-avatar-pick').addEventListener('click', () => document.getElementById('m-avatar-file').click());
+  document.getElementById('btn-avatar-clear').addEventListener('click', () => { formAvatar = ''; renderFormAvatar(); });
+  document.getElementById('m-color').addEventListener('input', renderFormAvatar);
+  document.getElementById('m-avatar-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      formAvatar = await readAvatar(file);
+      renderFormAvatar();
+    } catch (err) {
+      showToast('Không đọc được ảnh này. Hãy dùng ảnh JPG hoặc PNG.', 'danger');
+    }
+  });
+
   document.getElementById('btn-new-member').addEventListener('click', () => openMemberModal());
   document.getElementById('member-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -997,10 +1045,10 @@
       const m = state.members.find(x => x.id === id);
       const inactive = document.getElementById('m-inactive').checked;
       if (inactive || (m && m.inactive)) payload.inactive = inactive;
+      if (formAvatar || (m && m.avatar)) payload.avatar = formAvatar;
       if (m) {
         if (m.name !== payload.name) renameInTasks(m.name, payload.name);
         Object.assign(m, payload);
-        if (currentUser && currentUser.id === id) setUser(m);
       }
       showToast('Đã cập nhật thành viên', 'success');
     } else {
@@ -1008,6 +1056,7 @@
       showToast('Đã thêm thành viên mới', 'success');
     }
     saveState();
+    if (currentUser && currentUser.id === id) setUser(getMember(id));
     populateSelects();
     closeModal('member-modal');
     renderAll();
@@ -1381,6 +1430,7 @@
       // Tiến độ và ngày hoàn thành tự đổi theo trạng thái thì không ghi thành dòng riêng
       const statusKey = key + SEP + 'status';
       if ((field === 'progress' || field === 'completedDate') && now.get(statusKey) !== lastFlat.get(statusKey)) return;
+      if (field === 'avatar') { add({ key, field, to: v ? 1 : '' }); return; }
       add({ key, field, from: shortText(lastFlat.get(k)), to: shortText(v) });
     });
   }
@@ -1721,10 +1771,13 @@
       <div class="gate-people">${activeMembers().map(m => `<button class="btn" data-user="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>`);
     document.querySelectorAll('[data-user]').forEach(btn => btn.addEventListener('click', () => setUser(getMember(btn.dataset.user))));
   }
+  function showUser(member) {
+    document.getElementById('btn-user').innerHTML = `${member.id ? avatarHTML(member, 20) : ''}<span>${esc(member.name)}</span>`;
+  }
   function setUser(member) {
     currentUser = { id: member.id, name: member.name };
     writeLocal(USER_KEY, currentUser);
-    document.getElementById('btn-user').textContent = member.name;
+    showUser(member);
     document.getElementById('btn-user').style.display = '';
     hideGate();
     updateMemberNames();
@@ -1735,7 +1788,7 @@
   // đánh dấu hai người đã nghỉ. Nếu sau này bỏ tick "Đã nghỉ" thì không đánh dấu lại.
   function toMs(text) { return text.replace(/\bMrs\b\.?\s*/g, 'Ms. '); }
   function updateMemberNames() {
-    if (currentUser.id !== 'u6') return;
+    if (currentUser.id !== MANAGER_ID) return;
     state.members.forEach(m => {
       m.name = toMs(m.name);
       if (['u1', 'u2'].includes(m.id) && m.inactive === undefined) m.inactive = true;
@@ -1746,7 +1799,11 @@
     });
     saveState({ quiet: true });
   }
-  document.getElementById('btn-user').addEventListener('click', () => { if (store && store.kind !== 'firebase') askUser(); });
+  document.getElementById('btn-user').addEventListener('click', () => {
+    if (!store) return;
+    if (store.kind !== 'firebase') askUser();
+    else if (currentUser.id) openMemberModal(currentUser.id);
+  });
   document.getElementById('sync-status-pill').addEventListener('click', async () => {
     if (needPermission) {
       if (await store.dir.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
