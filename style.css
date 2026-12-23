@@ -272,7 +272,7 @@ button.sync-pill { cursor: pointer; white-space: nowrap; }
 .gate-card { width: 100%; max-width: 480px; padding: 28px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .gate-card h2 { margin: 0 0 8px; font-size: 20px; }
 .gate-card p { margin: 0 0 16px; color: var(--text-secondary); }
-.gate-actions, .gate-people { display: flex; gap: 8px; flex-wrap: wrap; }
+.gate-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .gate-card .gate-note { margin: 14px 0 0; }
 .gate-card .gate-note:empty { display: none; }
 .gate-card .gate-error { margin: 14px 0 0; color: var(--danger); }
@@ -984,3 +984,11 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .version h4 span { font-size: 12px; font-weight: 500; color: var(--text-muted); }
 .version ul { margin: 0; padding-left: 20px; font-size: 13px; color: var(--text-secondary); }
 .version li { margin: 3px 0; }
+
+/* Màn hình đăng nhập */
+.gate-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.gate-brand img { width: 52px; height: 52px; }
+.gate-brand h2 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+.gate-accounts { display: grid; gap: 8px; }
+.gate-accounts .btn { justify-content: flex-start; gap: 10px; text-align: left; }
+.gate-accounts small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); }

@@ -1031,6 +1031,12 @@
       input.disabled = Boolean(mem) && !isManager();
       input.title = input.disabled ? `Chỉ ${getMember(MANAGER_ID).name} ${field === 'btn-delete-member' ? 'xóa' : 'sửa'} được` : '';
     });
+    // Đổi email của chính mình khi đang đăng nhập thì lần sau web không nhận ra tài khoản nữa
+    if (mem && store && store.kind === 'firebase' && currentUser && mem.id === currentUser.id) {
+      const input = document.getElementById('m-email');
+      input.disabled = true;
+      input.title = 'Email này đang dùng để đăng nhập';
+    }
     document.getElementById('m-avatar-group').hidden = !(mem && currentUser && (mem.id === currentUser.id || isManager()));
     document.getElementById('m-account').hidden = !(mem && currentUser && mem.id === currentUser.id && (installPrompt || (store && store.kind === 'firebase')));
     renderFormAvatar();
@@ -1816,13 +1822,20 @@
       : state.members.find(m => m.id === (readLocal(USER_KEY) || {}).id);
     if (known) setUser(known);
     else if (email) setUser({ id: '', name: email });
+    // Bản chạy thử không có đăng nhập: mở luôn với tài khoản người quản lý, bấm vào tên để thử tài khoản khác
+    else if (store.kind === 'sample') setUser(state.members.find(m => m.id === MANAGER_ID) || state.members[0]);
     else askUser();
   }
 
+  // Chỉ dùng khi không có đăng nhập. Trên web của phòng, tên và quyền luôn theo email đăng nhập
   function askUser() {
-    showGate(`<h2>Bạn là ai?</h2><p>Tên này được ghi kèm mỗi thay đổi bạn thực hiện.</p>
-      <div class="gate-people">${activeMembers().map(m => `<button class="btn" data-user="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>`);
+    const trial = store.kind === 'sample';
+    showGate(`<h2>${trial ? 'Thử với tài khoản khác' : 'Bạn là ai?'}</h2>
+      <p>${trial ? 'Chọn một tài khoản để xem web như người đó thấy. Trên web của phòng không có bước này: đăng nhập bằng email nào thì web tự nhận tên và quyền của email đó.' : 'Tên này được ghi kèm mỗi thay đổi bạn thực hiện.'}</p>
+      <div class="gate-accounts">${activeMembers().map(m => `<button class="btn" data-user="${esc(m.id)}">${avatarHTML(m, 30)}<span><b>${esc(m.name)}</b><small>${esc(m.email)}${m.id === MANAGER_ID ? ' · Người quản lý' : ''}</small></span></button>`).join('')}</div>
+      ${currentUser ? '<div class="gate-actions" style="margin-top:14px;"><button class="btn" id="gate-cancel">Quay lại</button></div>' : ''}`);
     document.querySelectorAll('[data-user]').forEach(btn => btn.addEventListener('click', () => setUser(getMember(btn.dataset.user))));
+    if (currentUser) document.getElementById('gate-cancel').addEventListener('click', hideGate);
   }
   function showUser(member) {
     document.getElementById('btn-user').innerHTML = `${member.id ? avatarHTML(member, 20) : ''}<span>${esc(member.name)}</span>`;
@@ -1917,7 +1930,8 @@
 
   function signInGate(error) {
     const lastEmail = readLocal(EMAIL_KEY) || '';
-    showGate(`<h2>Công việc phòng SSQA</h2><p>Đăng nhập bằng email công ty.</p>
+    showGate(`<div class="gate-brand"><img src="${document.querySelector('.brand-logo').getAttribute('src')}" alt="" /><h2>${document.querySelector('.brand h1').innerHTML}</h2></div>
+      <p>Đăng nhập bằng email công ty. Web tự nhận tên và quyền của bạn theo email này.</p>
       <form id="gate-form">
         <div class="form-group"><label for="gate-email">Email</label><input type="email" id="gate-email" autocomplete="username" required value="${esc(lastEmail)}" /></div>
         <div class="form-group"><label for="gate-password">Mật khẩu</label><input type="password" id="gate-password" autocomplete="current-password" required /></div>
