@@ -922,9 +922,12 @@ button.activity-title:hover { background: var(--bg-subtle); }
 
 /* Deadline theo tháng: biểu đồ giãn theo chiều cao và chiều rộng của khung */
 .deadline-card { display: flex; flex-direction: column; }
-.deadline-card .card-body { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); min-height: 260px; padding: 12px 16px; }
-.month-col { display: flex; flex-direction: column; padding: 8px 0 0; border-radius: var(--radius-sm); }
-.month-col.current { background: var(--bg-subtle); }
+.deadline-card .card-body { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); min-height: 260px; padding: 42px calc(5% + 16px) 16px; }
+.month-col { display: flex; flex-direction: column; }
+/* Cột tháng hiện tại nhấp nháy thật chậm */
+.month-col.current .month-bar { animation: month-pulse 2.5s ease-in-out infinite alternate; }
+@keyframes month-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .month-col.current .month-bar { animation: none; } }
 .month-plot { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--border-strong); }
 .month-plot strong { height: 24px; font-size: 13px; }
 .month-plot strong.zero { color: var(--text-muted); font-weight: 500; }
