@@ -1003,11 +1003,11 @@
     document.getElementById('m-color').value = mem ? (mem.color || '#0f6cbd') : '#0f6cbd';
     document.getElementById('m-inactive').checked = Boolean(mem && mem.inactive);
     formAvatar = mem ? (mem.avatar || '') : '';
-    // Tên và email của người đã có trong danh sách: chỉ người quản lý sửa được
-    ['m-name', 'm-email'].forEach(field => {
+    // Tên, email và nút xóa của người đã có trong danh sách: chỉ người quản lý dùng được
+    ['m-name', 'm-email', 'btn-delete-member'].forEach(field => {
       const input = document.getElementById(field);
       input.disabled = Boolean(mem) && !isManager();
-      input.title = input.disabled ? `Chỉ ${getMember(MANAGER_ID).name} sửa được` : '';
+      input.title = input.disabled ? `Chỉ ${getMember(MANAGER_ID).name} ${field === 'btn-delete-member' ? 'xóa' : 'sửa'} được` : '';
     });
     document.getElementById('m-avatar-group').hidden = !(mem && currentUser && (mem.id === currentUser.id || isManager()));
     renderFormAvatar();
@@ -1087,6 +1087,7 @@
   });
   document.getElementById('btn-delete-member').addEventListener('click', () => {
     const id = document.getElementById('m-id').value;
+    if (!isManager()) return;
     if (!confirm('Xóa thành viên này? Các công việc đang gán sẽ hiện là Chưa gán.')) return;
     state.members = state.members.filter(m => m.id !== id);
     saveState();
