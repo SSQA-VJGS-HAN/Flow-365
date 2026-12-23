@@ -38,7 +38,7 @@
           Email nhắc việc
           <span class="nav-badge" id="nav-alert-count">0</span>
         </button>
-        <button class="nav-tab" data-view="sync" id="nav-sync" role="tab" hidden>Dữ liệu</button>
+        <button class="nav-tab" data-view="sync" role="tab">Dữ liệu</button>
       </nav>
 
       <div class="topbar-actions">
@@ -338,7 +338,7 @@
               <button class="btn btn-primary" id="btn-refresh-now">Lấy dữ liệu mới ngay</button>
               <button class="btn btn-sign-out">Đăng xuất</button>
               <button class="btn btn-install" style="display:none;">Cài thành ứng dụng</button>
-              <button class="btn" id="btn-change-folder">Chọn thư mục khác</button>
+              <button class="btn manager-only" id="btn-change-folder">Chọn thư mục khác</button>
             </div>
           </div>
         </div>
@@ -347,9 +347,65 @@
           <div class="card-body">
             <p style="margin-top:0;color:var(--text-secondary);">Bản JSON chứa toàn bộ dữ liệu hiện tại. Bản CSV mở được bằng Excel.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn" id="btn-export-json">Tải bản sao lưu JSON</button>
-              <button class="btn" id="btn-export-csv">Xuất CSV cho Excel</button>
+              <button class="btn manager-only" id="btn-export-json">Tải bản sao lưu JSON</button>
+              <button class="btn manager-only" id="btn-export-csv">Xuất CSV cho Excel</button>
             </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Lịch sử cập nhật phiên bản</h3>
+            <div class="card-sub">Những thay đổi của web, mới nhất ở trên cùng</div>
+          </div>
+        </div>
+        <!-- Thêm phiên bản mới lên đầu. data-version phải trùng với số ở dòng "phien-ban" đầu file.
+             Ai cũng xem được file này trên GitHub, nên không ghi tên nhân viên hay nội dung công việc. -->
+        <div class="card-body version-list">
+          <div class="version" data-version="6">
+            <h4>Phiên bản 6 <span>đang thử</span></h4>
+            <ul>
+              <li>Đổi tên web thành SSQ-Track, dùng logo huy hiệu SSQA.</li>
+              <li>Dashboard: thêm thống kê việc hoàn thành trong tháng và mục Hoạt động gần đây. Biểu đồ trạng thái sáng theo chuột, bấm vào để xem danh sách việc. Biểu đồ deadline được thiết kế lại.</li>
+              <li>Việc In process quá hạn tự chuyển sang Late, gia hạn thì trở về In process.</li>
+              <li>Tab Công việc: việc mới nhất ở trên; khung lọc, tiêu đề cột và tổng số việc luôn hiện khi cuộn.</li>
+              <li>Mỗi người đặt được ảnh đại diện của mình.</li>
+              <li>Chỉ người quản lý sửa được tên và email, xóa thành viên, sao lưu và xuất dữ liệu.</li>
+              <li>Bỏ trường Khía cạnh và ô Ghi chú trong form công việc.</li>
+              <li>Sửa lỗi nút Lưu bị khuất trên màn hình thấp và hộp thoại tự đóng khi bôi đen chữ.</li>
+            </ul>
+          </div>
+          <div class="version" data-version="5">
+            <h4>Phiên bản 5 <span>23/12/2026</span></h4>
+            <ul>
+              <li>Bản chạy thử trên máy nạp được bản sao dữ liệu của phòng.</li>
+            </ul>
+          </div>
+          <div class="version" data-version="4">
+            <h4>Phiên bản 4 <span>23/12/2026</span></h4>
+            <ul>
+              <li>Sửa lỗi trình duyệt dùng lẫn file cũ và file mới sau khi web cập nhật.</li>
+              <li>Trang đang mở tự tải lại khi có phiên bản mới.</li>
+            </ul>
+          </div>
+          <div class="version" data-version="3">
+            <h4>Phiên bản 3 <span>23/12/2026</span></h4>
+            <ul>
+              <li>Đánh dấu được thành viên đã nghỉ để ẩn khỏi thống kê, giao việc và email.</li>
+            </ul>
+          </div>
+          <div class="version" data-version="2">
+            <h4>Phiên bản 2 <span>23/12/2026</span></h4>
+            <ul>
+              <li>Đăng nhập bằng email. Dữ liệu tự lưu và hiện ngay cho cả phòng.</li>
+            </ul>
+          </div>
+          <div class="version" data-version="1">
+            <h4>Phiên bản 1 <span>23/12/2026</span></h4>
+            <ul>
+              <li>Bản đầu tiên: Dashboard, danh sách công việc, Kanban, nhóm và email nhắc việc.</li>
+            </ul>
           </div>
         </div>
       </div>

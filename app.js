@@ -2073,6 +2073,8 @@
   window.addEventListener('beforeunload', (e) => { if (isDirty()) { flush(); e.preventDefault(); } });
 
   // ----- Sao lưu -----
+  const currentVersion = document.querySelector(`.version[data-version="${document.querySelector('meta[name="phien-ban"]').content}"] h4`);
+  if (currentVersion) currentVersion.insertAdjacentHTML('beforeend', ' <b class="badge badge-success">Đang dùng</b>');
   function renderSyncView() {
     document.getElementById('store-info').innerHTML = store
       ? `<strong>${esc(store.label)}</strong> · ${state.tasks.length} công việc · ${store.kind === 'firebase' ? 'cập nhật ngay cho mọi người' : store.kind === 'sample' ? 'chạy thử, chỉ lưu trong trình duyệt này' : 'thư mục OneDrive đồng bộ trên máy này'}`
@@ -2119,12 +2121,14 @@
 
   document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
 
-  // Tab Dữ liệu chỉ dành cho người quản lý. Đăng xuất và cài ứng dụng có thêm trong hồ sơ của từng người
+  // Ai cũng xem được tab Dữ liệu, nhưng chọn nơi lưu, sao lưu và xuất file chỉ dành cho người quản lý
   function renderAccess() {
     const signedIn = Boolean(store) && store.kind === 'firebase';
-    document.getElementById('nav-sync').hidden = !isManager();
+    document.querySelectorAll('.manager-only').forEach(btn => {
+      btn.disabled = !isManager();
+      btn.title = btn.disabled ? `Chỉ ${getMember(MANAGER_ID).name} dùng được` : '';
+    });
     document.querySelectorAll('.btn-sign-out').forEach(btn => { btn.style.display = signedIn ? '' : 'none'; });
-    if (currentView === 'sync' && !isManager()) switchView('dashboard');
   }
   function renderAll() {
     renderAccess();
