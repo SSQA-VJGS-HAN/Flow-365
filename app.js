@@ -1038,7 +1038,7 @@
       input.title = 'Email này đang dùng để đăng nhập';
     }
     document.getElementById('m-avatar-group').hidden = !(mem && currentUser && (mem.id === currentUser.id || isManager()));
-    document.getElementById('m-account').hidden = !(mem && currentUser && mem.id === currentUser.id && (installPrompt || (store && store.kind === 'firebase')));
+    document.getElementById('m-account').hidden = !(mem && currentUser && mem.id === currentUser.id && store && store.kind === 'firebase');
     renderFormAvatar();
     document.getElementById('btn-delete-member').style.display = mem && state.members.length > 1 ? 'inline-flex' : 'none';
     openModal('member-modal');
@@ -2040,7 +2040,14 @@
   // Khi đã cài thành ứng dụng, trình duyệt giữ quyền vào thư mục nên web tự mở dữ liệu
   function updateInstallButtons() {
     document.querySelectorAll('.btn-install').forEach(btn => { btn.style.display = installPrompt ? '' : 'none'; });
+    const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const iphone = /iPhone|iPad/.test(navigator.userAgent);
+    document.getElementById('install-info').textContent = installed ? 'Bạn đang mở web bằng ứng dụng đã cài.'
+      : installPrompt ? 'Mở web bằng biểu tượng riêng trên máy, không cần mở trình duyệt.'
+      : iphone ? 'Trên Safari, bấm nút Chia sẻ rồi chọn "Thêm vào Màn hình chính".'
+      : 'Mở web bằng Edge hoặc Chrome để cài. Nếu đã cài rồi, hãy mở bằng biểu tượng SSQ-Track trên máy.';
   }
+  updateInstallButtons();
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; updateInstallButtons(); });
   window.addEventListener('appinstalled', () => { installPrompt = null; updateInstallButtons(); });
   document.addEventListener('click', async (e) => {
@@ -2142,6 +2149,8 @@
       btn.disabled = !isManager();
       btn.title = btn.disabled ? `Chỉ ${getMember(MANAGER_ID).name} dùng được` : '';
     });
+    // Web tự đồng bộ nên người khác không cần nút này. Khi mất kết nối, ai cũng bấm được ô trạng thái ở góc trên để thử lại
+    document.getElementById('btn-refresh-now').hidden = !isManager();
     document.querySelectorAll('.btn-sign-out').forEach(btn => { btn.style.display = signedIn ? '' : 'none'; });
   }
   function renderAll() {

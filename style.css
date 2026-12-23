@@ -976,7 +976,7 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .account-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 
 /* Lịch sử cập nhật phiên bản */
-#view-sync .grid-2 { margin-bottom: 16px; }
+.data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .version { padding: 12px 0; border-bottom: 1px solid var(--border); }
 .version:first-child { padding-top: 0; }
 .version:last-child { padding-bottom: 0; border-bottom: 0; }

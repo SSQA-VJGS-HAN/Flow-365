@@ -329,27 +329,33 @@
           <p>Mọi thay đổi tự lưu và hiện cho cả phòng.</p>
         </div>
       </div>
-      <div class="grid-2">
+      <div class="data-grid">
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Nơi lưu</h3></div>
+          <div class="card-header"><h3 class="card-title">File locate</h3></div>
           <div class="card-body">
             <p id="store-info" style="margin-top:0;"></p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-primary" id="btn-refresh-now">Lấy dữ liệu mới ngay</button>
               <button class="btn btn-sign-out">Đăng xuất</button>
-              <button class="btn btn-install" style="display:none;">Cài thành ứng dụng</button>
               <button class="btn manager-only" id="btn-change-folder">Chọn thư mục khác</button>
             </div>
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Sao lưu và xuất file</h3></div>
+          <div class="card-header"><h3 class="card-title">Backup and Export</h3></div>
           <div class="card-body">
             <p style="margin-top:0;color:var(--text-secondary);">Bản JSON chứa toàn bộ dữ liệu hiện tại. Bản CSV mở được bằng Excel.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn manager-only" id="btn-export-json">Tải bản sao lưu JSON</button>
               <button class="btn manager-only" id="btn-export-csv">Xuất CSV cho Excel</button>
             </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Cài đặt ứng dụng</h3></div>
+          <div class="card-body">
+            <p id="install-info" style="margin-top:0;color:var(--text-secondary);"></p>
+            <button class="btn btn-primary btn-install" style="display:none;">Cài thành ứng dụng</button>
           </div>
         </div>
       </div>
@@ -534,7 +540,6 @@
           </div>
           <label class="check-row"><input type="checkbox" id="m-inactive" /> Đã nghỉ (ẩn khỏi thống kê, giao việc và email; việc cũ vẫn giữ)</label>
           <div class="account-row" id="m-account" hidden>
-            <button type="button" class="btn btn-sm btn-install" style="display:none;">Cài thành ứng dụng</button>
             <button type="button" class="btn btn-sm btn-sign-out">Đăng xuất</button>
           </div>
         </div>
