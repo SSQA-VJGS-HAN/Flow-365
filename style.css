@@ -881,10 +881,22 @@ tbody tr:last-child td { border-bottom: none; }
 /* Dải báo khi mở web trên máy để chạy thử */
 .test-banner { display: none; padding: 6px 12px; gap: 6px 12px; flex-wrap: wrap; align-items: center; justify-content: center; font-weight: 600; background: var(--warning-soft); color: var(--warning); }
 .test-mode .test-banner { display: flex; }
-.test-banner [hidden] { display: none; }
+[hidden] { display: none !important; }
 
 /* Thành viên đã nghỉ */
 #team-retired:not(:empty) { margin-top: 24px; }
 .retired-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
 .retired-row span { flex: 1; }
 .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+
+/* Việc hoàn thành trong tháng */
+.completed-card { display: flex; flex-direction: column; }
+.completed-card .card-body { flex: 1; padding-top: 6px; padding-bottom: 6px; }
+.completed-card select { width: auto; }
+.completed-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.completed-row:last-child { border-bottom: 0; }
+.completed-count { min-width: 34px; padding: 2px 8px; border-radius: 999px; text-align: center; font-size: 12px; font-weight: 700; background: var(--success); color: #fff; }
+.completed-count.zero { background: var(--bg-subtle); color: var(--text-muted); }
+.completed-foot { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid var(--border); }
+.completed-foot span { flex-basis: 100%; font-size: 12px; color: var(--text-muted); }
+.completed-foot span:empty { display: none; }

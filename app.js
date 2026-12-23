@@ -97,7 +97,7 @@
 
   function deadlineBadgeHTML(task, soonDays) {
     const ds = getDeadlineStatus(task, soonDays);
-    if (ds === 'done') return `<span class="badge badge-success">Done</span>`;
+    if (ds === 'done') return `<span class="badge badge-success">Done${task.completedDate ? ` ${formatDateVN(task.completedDate)}` : ''}</span>`;
     if (ds === 'nodue') return `<span class="badge badge-neutral">Chưa có hạn</span>`;
     const diff = daysDiffFromToday(task.dueDate);
     if (ds === 'overdue') return `<span class="badge badge-danger">Quá hạn ${Math.abs(diff)} ngày</span>`;
@@ -112,6 +112,18 @@
 
   function getMember(id) {
     return state.members.find(m => m.id === id) || { id: id || '', name: 'Chưa gán', email: '', role: '', color: '#64748b' };
+  }
+
+  // Đổi trạng thái ngoài form: bấm Done thì ghi luôn ngày hoàn thành là hôm nay
+  function setStatus(task, status) {
+    if (status === 'done') {
+      if (task.status !== 'done') task.completedDate = toYMD(new Date());
+      task.progress = 100;
+    } else {
+      if (task.completedDate) task.completedDate = '';
+      if (task.progress === 100) task.progress = 80;
+    }
+    task.status = status;
   }
 
   // Người đã nghỉ: không còn trong thống kê, danh sách giao việc và email; việc cũ vẫn giữ tên
@@ -373,7 +385,54 @@
         <span class="legend-item"><i class="legend-swatch" style="background:var(--danger)"></i>Quá hạn</span>
       </div>
     `;
+
+    renderCompleted(filtered, assigneeFilter);
   }
+
+  // ----- Thẻ "Việc hoàn thành trong tháng" -----
+  const COMPLETED_STAT_KEY = 'ssqa_thong_ke_thang';
+  function renderCompleted(tasks, assigneeFilter) {
+    const monthSel = document.getElementById('completed-month');
+    const now = new Date();
+    const months = Array.from({ length: 12 }, (_, i) => toYMD(new Date(now.getFullYear(), now.getMonth() - i, 1)).slice(0, 7));
+    const month = months.includes(monthSel.value) ? monthSel.value : months[0];
+    monthSel.innerHTML = months.map(m => `<option value="${m}">Tháng ${Number(m.slice(5))}/${m.slice(0, 4)}</option>`).join('');
+    monthSel.value = month;
+
+    const done = tasks.filter(t => t.status === 'done');
+    const inMonth = done.filter(t => (t.completedDate || '').startsWith(month));
+    const rows = activeMembers()
+      .filter(m => assigneeFilter === 'all' || m.id === assigneeFilter)
+      .map(m => ({ name: m.name, color: m.color, count: inMonth.filter(t => t.assigneeId === m.id).length }))
+      .sort((a, b) => b.count - a.count);
+    const counts = rows.map(r => r.count);
+    const unassigned = inMonth.filter(t => !state.members.some(m => m.id === t.assigneeId)).length;
+    if (unassigned) rows.push({ name: 'Chưa gán', color: '#64748b', count: unassigned });
+
+    document.getElementById('completed-list').innerHTML = rows.map(r => `
+      <div class="completed-row">
+        <span class="completed-count tabular${r.count ? '' : ' zero'}">${r.count}</span>
+        <span class="avatar" style="background:${esc(r.color)}">${esc(initials(r.name))}</span>
+        <span>${esc(r.name)}</span>
+      </div>`).join('');
+
+    // Trung bình và khoảng tính trên từng thành viên đang làm việc, kể cả người có 0 việc
+    const sum = rows.reduce((n, r) => n + r.count, 0);
+    const min = Math.min(...counts), max = Math.max(...counts);
+    const avg = counts.length ? counts.reduce((n, c) => n + c, 0) / counts.length : 0;
+    const stat = document.getElementById('completed-stat').value;
+    document.getElementById('completed-value').textContent = stat === 'avg'
+      ? `${avg.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} việc/người`
+      : stat === 'range' ? (counts.length ? `${min} đến ${max} việc/người` : '0 việc') : `${sum} việc`;
+    const undated = done.filter(t => !t.completedDate).length;
+    document.getElementById('completed-note').textContent = undated ? `${undated} việc Done chưa có ngày hoàn thành nên không được tính vào tháng nào.` : '';
+  }
+  document.getElementById('completed-stat').value = localStorage.getItem(COMPLETED_STAT_KEY) || 'sum';
+  document.getElementById('completed-stat').addEventListener('change', (e) => {
+    localStorage.setItem(COMPLETED_STAT_KEY, e.target.value);
+    renderDashboard();
+  });
+  document.getElementById('completed-month').addEventListener('change', renderDashboard);
 
   document.getElementById('dash-assignee-filter').addEventListener('change', renderDashboard);
   document.getElementById('dash-soon-days').addEventListener('change', (e) => {
@@ -481,9 +540,7 @@
       tbody.querySelectorAll('.quick-status').forEach(sel => sel.addEventListener('change', (e) => {
         const t = state.tasks.find(x => x.id === sel.dataset.id);
         if (!t) return;
-        t.status = e.target.value;
-        if (t.status === 'done') t.progress = 100;
-        else if (t.progress === 100) t.progress = 80;
+        setStatus(t, e.target.value);
         saveState();
         renderAll();
         showToast(`Đã cập nhật ${t.id} → ${STATUS_LABELS[t.status]}`, 'success');
@@ -552,9 +609,7 @@
           const id = e.dataTransfer.getData('text/plain');
           const t = state.tasks.find(x => x.id === id);
           if (t && t.status !== col.dataset.status) {
-            t.status = col.dataset.status;
-            if (t.status === 'done') t.progress = 100;
-            else if (t.progress === 100) t.progress = 80;
+            setStatus(t, col.dataset.status);
             saveState();
             renderAll();
             showToast(`Đã chuyển ${t.id} sang ${STATUS_LABELS[t.status]}`, 'success');
@@ -611,6 +666,7 @@
       priority: document.getElementById('f-priority').value,
       startDate: document.getElementById('f-start').value,
       dueDate: document.getElementById('f-due').value,
+      completedDate: document.getElementById('f-status').value === 'done' ? document.getElementById('f-completed').value : '',
       progress: Number(document.getElementById('f-progress').value),
       collaborators: document.getElementById('f-collaborators').value.trim(),
       notes: document.getElementById('f-notes').value.trim()
@@ -629,6 +685,8 @@
     document.getElementById('f-priority').value = task ? task.priority : 'medium';
     document.getElementById('f-start').value = task ? (task.startDate || '') : toYMD(new Date());
     document.getElementById('f-due').value = task ? (task.dueDate || '') : addDays(new Date(), 7);
+    document.getElementById('f-completed').value = task ? (task.completedDate || '') : '';
+    document.getElementById('f-completed-group').hidden = !task || task.status !== 'done';
     document.getElementById('f-progress').value = task ? (task.progress || 0) : 0;
     document.getElementById('f-progress-val').textContent = `${task ? (task.progress || 0) : 0}%`;
     document.getElementById('f-collaborators').value = task ? (task.collaborators || '') : '';
@@ -650,6 +708,12 @@
   }
 
   document.getElementById('btn-new-task').addEventListener('click', () => openTaskModal());
+  document.getElementById('f-status').addEventListener('change', (e) => {
+    const done = e.target.value === 'done';
+    const input = document.getElementById('f-completed');
+    document.getElementById('f-completed-group').hidden = !done;
+    if (done && !input.value && formOriginal.status !== 'done') input.value = toYMD(new Date());
+  });
   document.getElementById('f-progress').addEventListener('input', (e) => {
     document.getElementById('f-progress-val').textContent = `${e.target.value}%`;
   });
@@ -680,7 +744,10 @@
     e.preventDefault();
     const id = document.getElementById('f-id').value;
     const payload = readTaskForm();
-    if (payload.status === 'done') payload.progress = 100;
+    if (payload.status === 'done') {
+      payload.progress = 100;
+      if (!payload.completedDate && (!id || formOriginal.status !== 'done')) payload.completedDate = toYMD(new Date());
+    }
     if (id) {
       const t = state.tasks.find(x => x.id === id);
       if (!t) {
@@ -1148,12 +1215,15 @@
       if (field === '_del') it.deleted = Boolean(cell.v);
       else if (field === 'comments') it.comments.push({ cell, item: cell.v });
       else it.obj[field] = cell.v;
+      if (col === 'tasks' && field === 'status' && cell.v === 'done' && cell.t) it.doneAt = cell.t;
       if (col === 'tasks' && cell.t > (lastEdit.get(id)?.t || 0)) lastEdit.set(id, { t: cell.t, by: cell.by });
     });
+    // Việc được bấm Done khi chưa có ô ngày hoàn thành: lấy ngày bấm Done
+    const completedFrom = (it) => it.obj.status === 'done' && !it.obj.completedDate && it.doneAt ? { completedDate: toYMD(new Date(it.doneAt)) } : {};
     const byTime = (a, b) => a.cell.t - b.cell.t || String(a.item.id).localeCompare(String(b.item.id));
     const collect = (col, required) => [...items[col].values()]
       .filter(it => !it.deleted && it.obj[required])
-      .map(it => col === 'tasks' ? { ...it.obj, comments: it.comments.sort(byTime).map(c => ({ ...c.item })) } : it.obj);
+      .map(it => col === 'tasks' ? { ...it.obj, ...completedFrom(it), comments: it.comments.sort(byTime).map(c => ({ ...c.item })) } : it.obj);
     return {
       members: collect('members', 'name'),
       tasks: collect('tasks', 'title'),
@@ -1766,13 +1836,13 @@
   });
 
   function exportCSV() {
-    const headers = ['CreatedDate', 'Title', 'WorkUpdate', 'Priority', 'AssigneeName', 'AssigneeEmail', 'Collaborator/Supporter', 'StartDate', 'DueDate', 'Status', 'Notes'];
+    const headers = ['CreatedDate', 'Title', 'WorkUpdate', 'Priority', 'AssigneeName', 'AssigneeEmail', 'Collaborator/Supporter', 'StartDate', 'DueDate', 'CompletedDate', 'Status', 'Notes'];
     const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = state.tasks.map(t => [
       t.createdDate || t.startDate || '', t.title, t.description || '',
       PRIORITY_LABELS[t.priority] || t.priority,
       getMember(t.assigneeId).name, getMember(t.assigneeId).email, t.collaborators || '',
-      t.startDate || '', t.dueDate || '',
+      t.startDate || '', t.dueDate || '', t.completedDate || '',
       STATUS_LABELS[t.status] || t.status, t.notes || ''
     ].map(csvEsc).join(','));
     const content = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');

@@ -121,14 +121,36 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">Lịch hạn công việc theo Tháng</h3>
-            <div class="card-sub">Số đầu mục đến hạn trong 6 tháng (trước &amp; sau hiện tại)</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Lịch hạn công việc theo Tháng</h3>
+              <div class="card-sub">Số đầu mục đến hạn trong 6 tháng (trước &amp; sau hiện tại)</div>
+            </div>
+          </div>
+          <div class="card-body" id="monthly-chart"></div>
+        </div>
+
+        <div class="card completed-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Việc hoàn thành trong tháng</h3>
+              <div class="card-sub">Tính theo ngày hoàn thành, mặc định là ngày bấm Done</div>
+            </div>
+            <select id="completed-month" aria-label="Chọn tháng"></select>
+          </div>
+          <div class="card-body" id="completed-list"></div>
+          <div class="completed-foot">
+            <select id="completed-stat" aria-label="Cách tính">
+              <option value="sum">Tổng</option>
+              <option value="avg">Trung bình</option>
+              <option value="range">Khoảng</option>
+            </select>
+            <strong class="tabular" id="completed-value"></strong>
+            <span id="completed-note"></span>
           </div>
         </div>
-        <div class="card-body" id="monthly-chart"></div>
       </div>
     </section>
 
@@ -367,6 +389,10 @@
               <label for="f-due">Hạn hoàn thành</label>
               <input type="date" id="f-due" />
             </div>
+          </div>
+          <div class="form-group" id="f-completed-group" hidden>
+            <label for="f-completed">Ngày hoàn thành (dùng cho thống kê theo tháng)</label>
+            <input type="date" id="f-completed" />
           </div>
           <div class="form-group">
             <label for="f-progress">Tiến độ: <span id="f-progress-val" class="tabular">0%</span></label>

@@ -25,7 +25,7 @@
     ],
     tasks: rows.map(([title, assigneeId, status, priority, progress, due], i) => ({
       id: `SSQA-${String(i + 1).padStart(3, '0')}`, title, description: 'Nội dung mẫu', notes: '', assigneeId,
-      collaborators: '', status, priority, createdDate: day(-30), startDate: day(-30), dueDate: day(due), progress, comments: []
+      collaborators: '', status, priority, createdDate: day(-30), startDate: day(-30), dueDate: day(due), completedDate: status === 'done' ? day(0) : '', progress, comments: []
     })),
     reminderHistory: [],
     emailConfig: { soonDays: 7, cc: '', subject: 'Nhắc việc (mẫu)', intro: 'Nội dung mẫu' }
