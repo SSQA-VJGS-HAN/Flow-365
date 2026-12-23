@@ -136,7 +136,7 @@
           <div class="card-header">
             <div>
               <h3 class="card-title">Việc hoàn thành trong tháng</h3>
-              <div class="card-sub">Tính theo ngày hoàn thành, mặc định là ngày bấm Done</div>
+              <div class="card-sub">Tính theo ngày bấm Done hoặc ngày hoàn thành; việc cũ lấy theo hạn</div>
             </div>
             <select id="completed-month" aria-label="Chọn tháng"></select>
           </div>
@@ -151,6 +151,16 @@
             <span id="completed-note"></span>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Hoạt động gần đây</h3>
+            <div class="card-sub">Ai đã thay đổi gì trong dữ liệu, mới nhất ở trên</div>
+          </div>
+        </div>
+        <div class="card-body" id="activity-list"></div>
       </div>
     </section>
 

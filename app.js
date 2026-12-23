@@ -387,6 +387,122 @@
     `;
 
     renderCompleted(filtered, assigneeFilter);
+    renderActivity();
+  }
+
+  // ----- Thẻ "Hoạt động gần đây" -----
+  const FIELD_LABELS = {
+    title: 'tên việc', description: 'mô tả', notes: 'ghi chú', assigneeId: 'người phụ trách', collaborators: 'người phối hợp',
+    status: 'trạng thái', priority: 'mức ưu tiên', startDate: 'ngày bắt đầu', dueDate: 'hạn hoàn thành', completedDate: 'ngày hoàn thành',
+    progress: 'tiến độ', name: 'tên', email: 'email', role: 'vai trò', color: 'màu', inactive: 'trạng thái làm việc'
+  };
+  const STATUS_COLORS = { done: 'var(--success)', in_progress: 'var(--primary)', review: 'var(--warning)', todo: 'var(--text-muted)' };
+  let activityLimit = 30;
+
+  // Gom nhật ký của mọi người. Thay đổi từ trước khi có nhật ký chỉ biết giá trị mới, không biết giá trị cũ.
+  function collectActivity() {
+    if (!own) return [];
+    const files = [...[...changeFiles.values()].map(f => f.data.entries), own.entries];
+    const baseFlat = flatten(base, true);
+    const events = new Map();
+    const names = new Map();
+    const itemKey = (k) => k.split(SEP).slice(0, 2).join(SEP);
+    const logged = new Set();
+    files.forEach(entries => Object.entries(entries).forEach(([k, e]) => {
+      if (!k.startsWith('log' + SEP)) return;
+      logged.add(`${e.v.key}@${e.t}`);
+      if (e.v.name) names.set(e.v.key, e.v.name);
+      events.set(k, { t: e.t, by: e.by, ...e.v });
+    }));
+    files.forEach(entries => Object.entries(entries).forEach(([k, e]) => {
+      const [col, , field, sub] = k.split(SEP);
+      if (!COLLECTIONS.includes(col)) return;
+      const key = itemKey(k);
+      if (field === 'title' || field === 'name') names.set(key, names.get(key) || e.v);
+      if (e.quiet || !e.t || !e.by || logged.has(`${key}@${e.t}`) || REMOVED_FIELDS.includes(field)) return;
+      const inBase = baseFlat.has(key + SEP + (col === 'tasks' ? 'title' : 'name'));
+      let ev = { t: e.t, by: e.by, key, field, to: shortText(e.v) };
+      if (field === '_del') ev = { ...ev, to: undefined };
+      else if (field === 'comments') {
+        // Mã ghi chú có giờ tạo: khác giờ lưu nghĩa là web chỉ sửa tên người viết
+        if (Math.abs(Number(sub.slice(1, 14)) - e.t) > 60000) return;
+        ev.to = shortText(e.v.text);
+      } else if (!inBase && entries[key + SEP + (col === 'tasks' ? 'createdDate' : 'email')]?.t === e.t) ev = { ...ev, field: '_new', to: undefined };
+      else if (field === 'inactive' || field === 'progress' || field === 'completedDate') return;
+      else if (typeof e.v === 'string' && baseFlat.has(k) && toMs(String(baseFlat.get(k))) === e.v) return;
+      events.set(`${ev.key}@${ev.t}@${ev.field}${ev.field === 'comments' ? sub : ''}`, ev);
+    }));
+    const current = new Map([...state.tasks.map(t => [`tasks${SEP}${t.id}`, t.title]), ...state.members.map(m => [`members${SEP}${m.id}`, m.name])]);
+    return [...events.values()]
+      .map(ev => ({ ...ev, exists: current.has(ev.key), name: current.get(ev.key) || names.get(ev.key) || baseFlat.get(ev.key + SEP + 'title') || baseFlat.get(ev.key + SEP + 'name') || ev.key.split(SEP)[1] }))
+      .sort((a, b) => b.t - a.t);
+  }
+
+  function activityText(ev) {
+    const isTask = ev.key.startsWith('tasks');
+    const show = (v) => {
+      if (v === undefined || v === null || v === '') return '<em>trống</em>';
+      if (ev.field === 'status') return `<i class="legend-swatch" style="background:${STATUS_COLORS[v] || 'var(--text-muted)'}"></i> <b>${esc(STATUS_LABELS[v] || v)}</b>`;
+      if (ev.field === 'priority') return `<b>${esc(PRIORITY_LABELS[v] || v)}</b>`;
+      if (ev.field === 'assigneeId') return `<b>${esc(getMember(v).name)}</b>`;
+      if (/Date$/.test(ev.field)) return `<b>${esc(formatDateVN(v))}</b>`;
+      if (ev.field === 'progress') return `<b>${esc(v)}%</b>`;
+      return `<b>${esc(v)}</b>`;
+    };
+    if (ev.field === '_new') return isTask ? 'đã tạo việc này' : 'đã thêm thành viên này';
+    if (ev.field === '_del') return isTask ? 'đã xóa việc này' : 'đã xóa thành viên này';
+    if (ev.field === 'comments') return `đã thêm ghi chú: ${show(ev.to)}`;
+    if (ev.field === 'inactive') return ev.to ? 'đã đánh dấu đã nghỉ' : 'đã bỏ đánh dấu đã nghỉ';
+    if (ev.field === 'color') return 'đã đổi màu';
+    const label = FIELD_LABELS[ev.field] || ev.field;
+    if (ev.to === '' || ev.to === null) return `đã xóa ${label}${ev.from ? ` ${show(ev.from)}` : ''}`;
+    if (ev.field === 'description' || ev.field === 'notes') return `đã sửa ${label}: ${show(ev.to)}`;
+    return ev.from === undefined ? `đã đổi ${label} thành ${show(ev.to)}` : `đã đổi ${label} từ ${show(ev.from)} thành ${show(ev.to)}`;
+  }
+
+  function renderActivity() {
+    const all = collectActivity();
+    const today = toYMD(new Date());
+    const yesterday = toYMD(new Date(Date.now() - 86400000));
+    const days = new Map();
+    all.slice(0, activityLimit).forEach(ev => {
+      const day = toYMD(new Date(ev.t));
+      if (!days.has(day)) days.set(day, new Map());
+      const groups = days.get(day);
+      if (!groups.has(ev.key)) groups.set(ev.key, []);
+      groups.get(ev.key).push(ev);
+    });
+    const actor = (ev) => {
+      const m = state.members.find(x => ev.u ? x.id === ev.u : x.name === toMs(ev.by || '')) || { name: toMs(ev.by || 'Không rõ'), color: '#64748b' };
+      return { ...m, label: currentUser && m.id && m.id === currentUser.id ? 'Bạn' : m.name };
+    };
+    const line = (ev) => {
+      const who = actor(ev);
+      const time = new Date(ev.t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      return `<div class="activity-line">
+        <span class="avatar" title="${esc(who.name)}" style="background:${esc(who.color)}">${esc(initials(who.name))}</span>
+        <span class="activity-text">${esc(who.label)} ${activityText(ev)}</span>
+        <time class="tabular">${time}</time>
+      </div>`;
+    };
+    const group = (evs) => {
+      const [col, id] = evs[0].key.split(SEP);
+      const task = col === 'tasks' && state.tasks.find(t => t.id === id);
+      const dot = task ? STATUS_COLORS[task.status] : 'var(--text-muted)';
+      const title = `<i class="legend-swatch" style="background:${dot}"></i><span>${esc(evs[0].name)}</span>`;
+      return `<div class="activity-group">
+        ${task ? `<button class="activity-title" data-activity-task="${esc(id)}">${title}</button>` : `<div class="activity-title">${title}</div>`}
+        ${evs.map(line).join('')}
+      </div>`;
+    };
+    document.getElementById('activity-list').innerHTML = all.length
+      ? [...days].map(([day, groups]) => `
+          <h4 class="activity-day">${day === today ? 'Hôm nay' : day === yesterday ? 'Hôm qua' : formatDateVN(day)}</h4>
+          ${[...groups.values()].map(group).join('')}`).join('')
+        + (all.length > activityLimit ? `<button class="btn btn-sm" id="activity-more">Xem thêm</button>` : '')
+      : '<div class="empty">Chưa có thay đổi nào.</div>';
+    document.querySelectorAll('[data-activity-task]').forEach(btn => btn.addEventListener('click', () => openTaskModal(btn.dataset.activityTask)));
+    document.getElementById('activity-more')?.addEventListener('click', () => { activityLimit += 30; renderActivity(); });
   }
 
   // ----- Thẻ "Việc hoàn thành trong tháng" -----
@@ -425,7 +541,7 @@
       ? `${avg.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} việc/người`
       : stat === 'range' ? (counts.length ? `${min} đến ${max} việc/người` : '0 việc') : `${sum} việc`;
     const undated = done.filter(t => !t.completedDate).length;
-    document.getElementById('completed-note').textContent = undated ? `${undated} việc Done chưa có ngày hoàn thành nên không được tính vào tháng nào.` : '';
+    document.getElementById('completed-note').textContent = undated ? `${undated} việc Done không có hạn và ngày hoàn thành nên không được tính vào tháng nào.` : '';
   }
   document.getElementById('completed-stat').value = localStorage.getItem(COMPLETED_STAT_KEY) || 'sum';
   document.getElementById('completed-stat').addEventListener('change', (e) => {
@@ -1218,8 +1334,9 @@
       if (col === 'tasks' && field === 'status' && cell.v === 'done' && cell.t) it.doneAt = cell.t;
       if (col === 'tasks' && cell.t > (lastEdit.get(id)?.t || 0)) lastEdit.set(id, { t: cell.t, by: cell.by });
     });
-    // Việc được bấm Done khi chưa có ô ngày hoàn thành: lấy ngày bấm Done
-    const completedFrom = (it) => it.obj.status === 'done' && !it.obj.completedDate && it.doneAt ? { completedDate: toYMD(new Date(it.doneAt)) } : {};
+    // Việc Done chưa có ngày hoàn thành: lấy ngày bấm Done; việc đã Done từ trước khi có web thì lấy hạn hoàn thành
+    const completedFrom = (it) => it.obj.status === 'done' && !it.obj.completedDate
+      ? { completedDate: it.doneAt ? toYMD(new Date(it.doneAt)) : it.obj.dueDate || '' } : {};
     const byTime = (a, b) => a.cell.t - b.cell.t || String(a.item.id).localeCompare(String(b.item.id));
     const collect = (col, required) => [...items[col].values()]
       .filter(it => !it.deleted && it.obj[required])
@@ -1238,13 +1355,44 @@
     return true;
   }
 
-  function saveState() {
+  // Nhật ký nằm chung tệp thay đổi của từng trình duyệt với mã "log|...", nên không cần thêm quyền trên máy chủ
+  const LOG_MAX = 300;
+  const LOG_DAYS = 60;
+  const shortText = (v) => typeof v === 'string' && v.length > 160 ? `${v.slice(0, 160)}…` : v;
+  function logChanges(now, t, by) {
+    const add = (v) => { own.entries[['log', `${t}${randomId(5)}`].join(SEP)] = { v: { u: currentUser ? currentUser.id : '', ...v }, t, by }; };
+    const itemKey = (k) => k.split(SEP).slice(0, 2).join(SEP);
+    const before = new Set([...lastFlat.keys()].map(itemKey));
+    const after = new Set([...now.keys()].map(itemKey));
+    const nameOf = (flat, key) => flat.get(key + SEP + 'title') || flat.get(key + SEP + 'name') || '';
+    const isItem = (key) => COLLECTIONS.includes(key.split(SEP)[0]);
+    after.forEach(key => { if (isItem(key) && !before.has(key)) add({ key, field: '_new', name: nameOf(now, key) }); });
+    before.forEach(key => { if (isItem(key) && !after.has(key)) add({ key, field: '_del', name: nameOf(lastFlat, key) }); });
+    now.forEach((v, k) => {
+      const key = itemKey(k);
+      const [, , field] = k.split(SEP);
+      if (!isItem(key) || !before.has(key) || JSON.stringify(lastFlat.get(k)) === JSON.stringify(v)) return;
+      if (field === 'comments') { if (!lastFlat.has(k)) add({ key, field, to: shortText(v.text) }); return; }
+      // Tiến độ và ngày hoàn thành tự đổi theo trạng thái thì không ghi thành dòng riêng
+      const statusKey = key + SEP + 'status';
+      if ((field === 'progress' || field === 'completedDate') && now.get(statusKey) !== lastFlat.get(statusKey)) return;
+      add({ key, field, from: shortText(lastFlat.get(k)), to: shortText(v) });
+    });
+  }
+  function pruneLog(entries) {
+    const logs = Object.keys(entries).filter(k => k.startsWith('log' + SEP)).sort((a, b) => entries[b].t - entries[a].t);
+    const oldest = Date.now() - LOG_DAYS * 86400000;
+    logs.forEach((k, i) => { if (i >= LOG_MAX || entries[k].t < oldest) delete entries[k]; });
+  }
+
+  // quiet: web tự chỉnh dữ liệu, không phải thao tác của người dùng, nên không ghi nhật ký
+  function saveState({ quiet = false } = {}) {
     writeLocal(MAIL_CFG_KEY, state.emailConfig);
     const now = flatten(state, false);
     const t = Math.max(Date.now(), clock + 1);
     const by = currentUser ? currentUser.name : '';
     let changed = 0;
-    const put = (key, v) => { own.entries[key] = { v, t, by }; changed++; };
+    const put = (key, v) => { own.entries[key] = quiet ? { v, t, by, quiet } : { v, t, by }; changed++; };
     now.forEach((v, k) => {
       if (!lastFlat.has(k) || JSON.stringify(lastFlat.get(k)) !== JSON.stringify(v)) put(k, JSON.parse(JSON.stringify(v)));
     });
@@ -1252,6 +1400,7 @@
     const kept = idsOf(now);
     idsOf(lastFlat).forEach(id => { if (!kept.has(id)) put(id + SEP + '_del', true); });
     if (!changed) return;
+    if (!quiet) logChanges(now, t, by);
     clock = t;
     editSeq++;
     lastFlat = new Map([...now].map(([k, v]) => [k, JSON.parse(JSON.stringify(v))]));
@@ -1282,6 +1431,7 @@
         const saved = await store.readChange(own.file);
         if (saved) unionEntries(own.entries, JSON.parse(saved).entries);
         unionEntries(own.entries, (readLocal(ownKey()) || {}).entries);
+        pruneLog(own.entries);
         writtenSeq = editSeq;
         await store.writeChange(own.file, JSON.stringify({ writer: own.writer, entries: own.entries }));
       });
@@ -1578,9 +1728,9 @@
   }
   // Cập nhật một lần theo yêu cầu 23/12/2026, chạy trên máy của người quản lý: đổi "Mrs" thành "Ms",
   // đánh dấu hai người đã nghỉ. Nếu sau này bỏ tick "Đã nghỉ" thì không đánh dấu lại.
+  function toMs(text) { return text.replace(/\bMrs\b\.?\s*/g, 'Ms. '); }
   function updateMemberNames() {
     if (currentUser.id !== 'u6') return;
-    const toMs = (text) => text.replace(/\bMrs\b\.?\s*/g, 'Ms. ');
     state.members.forEach(m => {
       m.name = toMs(m.name);
       if (['u1', 'u2'].includes(m.id) && m.inactive === undefined) m.inactive = true;
@@ -1589,7 +1739,7 @@
       if (t.collaborators) t.collaborators = toMs(t.collaborators);
       (t.comments || []).forEach(c => { if (c.author) c.author = toMs(c.author); });
     });
-    saveState();
+    saveState({ quiet: true });
   }
   document.getElementById('btn-user').addEventListener('click', () => { if (store && store.kind !== 'firebase') askUser(); });
   document.getElementById('sync-status-pill').addEventListener('click', async () => {

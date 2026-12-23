@@ -900,3 +900,19 @@ tbody tr:last-child td { border-bottom: none; }
 .completed-foot { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid var(--border); }
 .completed-foot span { flex-basis: 100%; font-size: 12px; color: var(--text-muted); }
 .completed-foot span:empty { display: none; }
+
+/* Hoạt động gần đây */
+#activity-list { max-height: 460px; overflow-y: auto; }
+.activity-day { margin: 14px 0 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.activity-day:first-child { margin-top: 0; }
+.activity-group { margin-bottom: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.activity-title { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; background: none; color: var(--text); font-size: 13px; font-weight: 600; text-align: left; }
+button.activity-title { cursor: pointer; }
+button.activity-title:hover { background: var(--bg-subtle); }
+.activity-title .legend-swatch { flex-shrink: 0; }
+.activity-line { display: flex; align-items: flex-start; gap: 10px; padding: 7px 12px; background: var(--bg-subtle); font-size: 12px; color: var(--text-secondary); }
+.activity-line .avatar { width: 22px; height: 22px; font-size: 9px; flex-shrink: 0; }
+.activity-text { flex: 1; min-width: 0; padding-top: 3px; overflow-wrap: anywhere; }
+.activity-text b { font-weight: 600; color: var(--text); }
+.activity-text .legend-swatch { display: inline-block; }
+.activity-line time { padding-top: 3px; color: var(--text-muted); white-space: nowrap; }
