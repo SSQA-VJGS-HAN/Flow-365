@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SSQA TaskFlow 365 — Công việc phòng SSQA (VJGS)</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="icon-192.png" />
+  <link rel="icon" href="icon-32.png?v=6" sizes="32x32" />
+  <link rel="icon" href="icon-192.png?v=6" sizes="192x192" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="description" content="Ứng dụng web quản lý đầu mục công việc cho nhóm nhỏ, lưu trữ trên OneDrive, dashboard theo khía cạnh và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
+  <meta name="description" content="Ứng dụng web quản lý đầu mục công việc cho nhóm nhỏ, lưu trữ trên OneDrive, dashboard và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
-  <meta name="phien-ban" content="5" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <meta name="phien-ban" content="6" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div class="test-banner">
@@ -22,7 +23,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true">TF</div>
+        <img class="brand-logo" src="icon-192.png?v=6" alt="" />
         <div class="brand-text">
           <h1>Flow 365</h1>
           <span>Security, Safety &amp; Quality Assurance - VJGS HAN</span>
@@ -73,18 +74,12 @@
     <section class="view active" id="view-dashboard">
       <div class="page-head">
         <div>
-          <h2>Dashboard theo Khía cạnh</h2>
-          <p>Theo dõi tiến độ, điểm nghẽn quá hạn và khối lượng công việc của cả nhóm theo từng khía cạnh.</p>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm" id="btn-manage-aspects">Quản lý khía cạnh</button>
+          <h2>Dashboard</h2>
+          <p>Theo dõi tiến độ, điểm nghẽn quá hạn và khối lượng công việc của cả nhóm.</p>
         </div>
       </div>
 
       <div class="filter-bar">
-        <select id="dash-aspect-filter" aria-label="Lọc theo khía cạnh">
-          <option value="all">Tất cả khía cạnh</option>
-        </select>
         <select id="dash-assignee-filter" aria-label="Lọc theo người phụ trách">
           <option value="all">Tất cả thành viên</option>
         </select>
@@ -102,8 +97,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Tiến độ theo Khía cạnh</h3>
-              <div class="card-sub">Nhấn vào một khía cạnh để mở danh sách công việc liên quan</div>
+              <h3 class="card-title">Tải công việc theo Thành viên</h3>
+              <div class="card-sub">Nhấn vào một người để mở danh sách công việc</div>
             </div>
             <div class="chart-legend">
               <span class="legend-item"><i class="legend-swatch" style="background:var(--success)"></i>Hoàn thành</span>
@@ -112,7 +107,7 @@
               <span class="legend-item"><i class="legend-swatch" style="background:var(--danger)"></i>Quá hạn</span>
             </div>
           </div>
-          <div class="card-body" id="aspect-chart"></div>
+          <div class="card-body" id="member-chart"></div>
         </div>
 
         <div class="card">
@@ -126,53 +121,14 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Tải công việc theo Thành viên</h3>
-              <div class="card-sub">Phát hiện sớm người đang quá tải hoặc có nhiều việc quá hạn</div>
-            </div>
-          </div>
-          <div class="card-body" id="member-chart"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Lịch hạn công việc theo Tháng</h3>
-              <div class="card-sub">Số đầu mục đến hạn trong 6 tháng (trước &amp; sau hiện tại)</div>
-            </div>
-          </div>
-          <div class="card-body" id="monthly-chart"></div>
-        </div>
-      </div>
-
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 class="card-title">Bảng tổng hợp sức khỏe theo Khía cạnh</h3>
-            <div class="card-sub">Số liệu chi tiết phục vụ họp giao ban nhóm &amp; báo cáo tháng</div>
+            <h3 class="card-title">Lịch hạn công việc theo Tháng</h3>
+            <div class="card-sub">Số đầu mục đến hạn trong 6 tháng (trước &amp; sau hiện tại)</div>
           </div>
-          <button class="btn btn-sm" id="btn-export-csv-dash">Xuất CSV Excel</button>
         </div>
-        <div class="table-wrap">
-          <table id="aspect-health-table">
-            <thead>
-              <tr>
-                <th>Khía cạnh</th>
-                <th>Tổng việc</th>
-                <th>Hoàn thành</th>
-                <th>Đang thực hiện</th>
-                <th>Sắp đến hạn</th>
-                <th>Quá hạn</th>
-                <th>Tỷ lệ hoàn thành</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
+        <div class="card-body" id="monthly-chart"></div>
       </div>
     </section>
 
@@ -195,7 +151,6 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input type="text" id="task-search" placeholder="Tìm theo mã, tiêu đề, ghi chú..." />
         </div>
-        <select id="task-aspect-filter"><option value="all">Mọi khía cạnh</option></select>
         <select id="task-assignee-filter"><option value="all">Mọi người</option></select>
         <select id="task-status-filter">
           <option value="all">Mọi trạng thái</option>
@@ -222,7 +177,6 @@
                 <th style="width:36px;"><input type="checkbox" id="check-all-tasks" aria-label="Chọn tất cả" /></th>
                 <th class="sortable" data-sort="id">Mã</th>
                 <th class="sortable" data-sort="title">Đầu mục công việc</th>
-                <th class="sortable" data-sort="aspect">Khía cạnh</th>
                 <th class="sortable" data-sort="assignee">Phụ trách</th>
                 <th class="sortable" data-sort="priority">Ưu tiên</th>
                 <th class="sortable" data-sort="dueDate">Hạn &amp; Cảnh báo</th>
@@ -379,15 +333,9 @@
             <label for="f-desc">Mô tả chi tiết</label>
             <textarea id="f-desc" rows="2" placeholder="Yêu cầu đầu ra, đường dẫn tài liệu OneDrive/SharePoint..."></textarea>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="f-aspect">Khía cạnh *</label>
-              <select id="f-aspect" required></select>
-            </div>
-            <div class="form-group">
-              <label for="f-assignee">Người phụ trách</label>
-              <select id="f-assignee"></select>
-            </div>
+          <div class="form-group">
+            <label for="f-assignee">Người phụ trách</label>
+            <select id="f-assignee"></select>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -493,32 +441,11 @@
     </div>
   </div>
 
-  <!-- MODAL: ASPECTS -->
-  <div class="modal-backdrop" id="aspect-modal" role="dialog" aria-modal="true" aria-labelledby="aspect-modal-title">
-    <div class="modal" style="max-width:500px;">
-      <div class="modal-header">
-        <h3 id="aspect-modal-title">Quản lý Khía cạnh (Hạng mục)</h3>
-        <button class="btn btn-icon btn-sm" data-close="aspect-modal" aria-label="Đóng">✕</button>
-      </div>
-      <div class="modal-body">
-        <div id="aspect-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="new-aspect-name" placeholder="Tên khía cạnh mới (VD: Pháp chế)" style="flex:1;" />
-          <input type="color" id="new-aspect-color" value="#0f766e" style="width:42px;height:36px;padding:2px;" />
-          <button type="button" class="btn btn-primary" id="btn-add-aspect">Thêm</button>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn" data-close="aspect-modal" style="margin-left:auto;">Đóng</button>
-      </div>
-    </div>
-  </div>
-
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script src="lib/firebase.js"></script>
-  <script src="config.js?v=5"></script>
-  <script src="du-lieu-mau.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="config.js?v=6"></script>
+  <script src="du-lieu-mau.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

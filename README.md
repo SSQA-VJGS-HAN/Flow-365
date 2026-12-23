@@ -27,4 +27,4 @@ Không để file sao lưu trong thư mục này. File `.json` và `.csv` ở đ
 
 ## Đưa lên web
 
-Trong `index.html`, tăng số phiên bản ở dòng `phien-ban` và ở mọi chỗ `?v=` (ví dụ từ 5 lên 6). Nếu quên, trình duyệt có thể ghép file mới với file cũ và web chạy sai. Sau đó commit rồi push lên nhánh `main`. Trang cập nhật sau vài phút. Không đưa dữ liệu công việc thật vào repository này, vì ai cũng xem được.
+Trong `index.html`, tăng số phiên bản ở dòng `phien-ban` và ở mọi chỗ `?v=` (ví dụ từ 6 lên 7). Nếu quên, trình duyệt có thể ghép file mới với file cũ và web chạy sai. Sau đó commit rồi push lên nhánh `main`. Trang cập nhật sau vài phút. Không đưa dữ liệu công việc thật vào repository này, vì ai cũng xem được.

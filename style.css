@@ -103,18 +103,7 @@ a:hover { text-decoration: underline; }
   gap: 10px;
   flex-shrink: 0;
 }
-.brand-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--primary);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: -0.02em;
-}
+.brand-logo { width: 44px; height: 44px; border-radius: 50%; }
 .brand-text h1 {
   margin: 0;
   font-size: 15px;
@@ -454,7 +443,7 @@ button.sync-pill { cursor: pointer; white-space: nowrap; }
   border-radius: 3px;
   display: inline-block;
 }
-.aspect-row {
+.chart-row {
   display: grid;
   grid-template-columns: 155px 1fr 56px;
   align-items: center;
@@ -464,8 +453,8 @@ button.sync-pill { cursor: pointer; white-space: nowrap; }
   cursor: pointer;
   transition: background 0.12s;
 }
-.aspect-row:hover { background: var(--bg-subtle); }
-.aspect-name {
+.chart-row:hover { background: var(--bg-subtle); }
+.chart-name {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -473,16 +462,10 @@ button.sync-pill { cursor: pointer; white-space: nowrap; }
   font-weight: 500;
   min-width: 0;
 }
-.aspect-name span {
+.chart-name span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.aspect-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  flex-shrink: 0;
 }
 .stacked-track {
   display: flex;
@@ -880,7 +863,7 @@ tbody tr:last-child td { border-bottom: none; }
   .container { padding: 14px; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi-value { font-size: 24px; }
-  .aspect-row { grid-template-columns: 110px 1fr 48px; gap: 8px; }
+  .chart-row { grid-template-columns: 110px 1fr 48px; gap: 8px; }
   .form-row { grid-template-columns: 1fr; }
   .brand-text span { display: none; }
   .btn-label-hide-sm { display: none; }

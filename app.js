@@ -110,9 +110,6 @@
     return `<span class="badge ${cls}">${PRIORITY_LABELS[p] || p}</span>`;
   }
 
-  function getAspect(id) {
-    return state.aspects.find(a => a.id === id) || { id: id || 'other', name: 'Khác', color: '#64748b' };
-  }
   function getMember(id) {
     return state.members.find(m => m.id === id) || { id: id || '', name: 'Chưa gán', email: '', role: '', color: '#64748b' };
   }
@@ -123,7 +120,6 @@
 
   // Populate dropdowns
   function populateSelects() {
-    const aspectOpts = state.aspects.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
     const memberOpts = activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
     const retiredOpts = (attr) => retiredMembers().map(m => `<option value="${esc(m.id)}"${attr}>${esc(m.name)} (đã nghỉ)</option>`).join('');
 
@@ -135,11 +131,8 @@
       if ([...el.options].some(o => o.value === prev)) el.value = prev;
     };
 
-    setKeepVal('dash-aspect-filter', `<option value="all">Tất cả khía cạnh</option>${aspectOpts}`);
     setKeepVal('dash-assignee-filter', `<option value="all">Tất cả thành viên</option>${memberOpts}`);
-    setKeepVal('task-aspect-filter', `<option value="all">Mọi khía cạnh</option>${aspectOpts}`);
     setKeepVal('task-assignee-filter', `<option value="all">Mọi người</option>${memberOpts}<option value="">Chưa gán</option>${retiredOpts('')}`);
-    setKeepVal('f-aspect', aspectOpts);
     setKeepVal('f-assignee', `<option value="">Chưa gán</option>${memberOpts}${retiredOpts(' disabled')}`);
     setKeepVal('email-target', `<option value="all">Toàn bộ nhóm (Tổng hợp tháng)</option>` + activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.email)})</option>`).join(''));
   }
@@ -206,12 +199,10 @@
 
   // ---------------- RENDER DASHBOARD ----------------
   function renderDashboard() {
-    const aspectFilter = document.getElementById('dash-aspect-filter').value;
     const assigneeFilter = document.getElementById('dash-assignee-filter').value;
     const soonDays = Number(document.getElementById('dash-soon-days').value || 7);
 
     const filtered = state.tasks.filter(t => {
-      if (aspectFilter !== 'all' && t.aspectId !== aspectFilter) return false;
       if (assigneeFilter !== 'all' && t.assigneeId !== assigneeFilter) return false;
       return true;
     });
@@ -248,51 +239,9 @@
     document.querySelectorAll('.kpi-card').forEach(card => {
       card.addEventListener('click', () => {
         const k = card.dataset.kpi;
-        document.getElementById('task-aspect-filter').value = aspectFilter;
         document.getElementById('task-assignee-filter').value = assigneeFilter;
         document.getElementById('task-status-filter').value = k === 'in_progress' ? 'in_progress' : 'all';
         document.getElementById('task-deadline-filter').value = (k === 'overdue' || k === 'soon') ? k : 'all';
-        switchView('tasks');
-      });
-    });
-
-    // Aspect stacked horizontal chart
-    const aspectRows = state.aspects.map(a => {
-      const list = filtered.filter(t => t.aspectId === a.id);
-      const cDone = list.filter(t => t.status === 'done').length;
-      const cOver = list.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').length;
-      const cSoon = list.filter(t => getDeadlineStatus(t, soonDays) === 'soon').length;
-      const cOn = list.length - cDone - cOver - cSoon;
-      return { aspect: a, total: list.length, done: cDone, over: cOver, soon: cSoon, on: cOn };
-    }).filter(r => aspectFilter === 'all' || r.aspect.id === aspectFilter);
-
-    const maxAspect = Math.max(1, ...aspectRows.map(r => r.total));
-    document.getElementById('aspect-chart').innerHTML = aspectRows.length ? aspectRows.map(r => {
-      const scale = (n) => (n / maxAspect) * 100;
-      const titleText = `${r.aspect.name}: ${r.done} hoàn thành, ${r.on} đúng hạn, ${r.soon} sắp hạn, ${r.over} quá hạn`;
-      return `
-        <div class="aspect-row" data-aspect="${esc(r.aspect.id)}" title="${esc(titleText)}">
-          <div class="aspect-name">
-            <i class="aspect-dot" style="background:${esc(r.aspect.color)}"></i>
-            <span>${esc(r.aspect.name)}</span>
-          </div>
-          <div class="stacked-track">
-            <div class="stacked-seg" style="width:${scale(r.done)}%;background:var(--success)"></div>
-            <div class="stacked-seg" style="width:${scale(r.on)}%;background:var(--primary)"></div>
-            <div class="stacked-seg" style="width:${scale(r.soon)}%;background:var(--warning)"></div>
-            <div class="stacked-seg" style="width:${scale(r.over)}%;background:var(--danger)"></div>
-          </div>
-          <div class="tabular" style="text-align:right;font-size:12px;font-weight:600;color:var(--text-secondary);">${r.done}/${r.total}</div>
-        </div>
-      `;
-    }).join('') : `<div class="empty">Không có dữ liệu khía cạnh.</div>`;
-
-    document.querySelectorAll('#aspect-chart .aspect-row').forEach(row => {
-      row.addEventListener('click', () => {
-        document.getElementById('task-aspect-filter').value = row.dataset.aspect;
-        document.getElementById('task-assignee-filter').value = assigneeFilter;
-        document.getElementById('task-status-filter').value = 'all';
-        document.getElementById('task-deadline-filter').value = 'all';
         switchView('tasks');
       });
     });
@@ -348,8 +297,8 @@
     document.getElementById('member-chart').innerHTML = memberRows.map(r => {
       const scale = (n) => (n / maxMem) * 100;
       return `
-        <div class="aspect-row" data-member="${esc(r.member.id)}" title="${esc(r.member.name)}: ${r.total} việc (${r.over} quá hạn)">
-          <div class="aspect-name">
+        <div class="chart-row" data-member="${esc(r.member.id)}" title="${esc(r.member.name)}: ${r.total} việc (${r.over} quá hạn)">
+          <div class="chart-name">
             <span class="avatar" style="width:22px;height:22px;font-size:10px;background:${esc(r.member.color)}">${esc(initials(r.member.name))}</span>
             <span>${esc(r.member.name)}</span>
           </div>
@@ -363,10 +312,9 @@
         </div>
       `;
     }).join('');
-    document.querySelectorAll('#member-chart .aspect-row').forEach(row => {
+    document.querySelectorAll('#member-chart .chart-row').forEach(row => {
       row.addEventListener('click', () => {
         document.getElementById('task-assignee-filter').value = row.dataset.member;
-        document.getElementById('task-aspect-filter').value = aspectFilter;
         document.getElementById('task-status-filter').value = 'all';
         document.getElementById('task-deadline-filter').value = 'all';
         switchView('tasks');
@@ -425,41 +373,8 @@
         <span class="legend-item"><i class="legend-swatch" style="background:var(--danger)"></i>Quá hạn</span>
       </div>
     `;
-
-    // Aspect health table
-    const tbody = document.querySelector('#aspect-health-table tbody');
-    tbody.innerHTML = aspectRows.map(r => {
-      const p = r.total ? Math.round((r.done / r.total) * 100) : 0;
-      return `
-        <tr>
-          <td><span class="aspect-name"><i class="aspect-dot" style="background:${esc(r.aspect.color)}"></i>${esc(r.aspect.name)}</span></td>
-          <td class="tabular"><strong>${r.total}</strong></td>
-          <td class="tabular" style="color:var(--success);font-weight:600;">${r.done}</td>
-          <td class="tabular">${r.on}</td>
-          <td class="tabular" style="color:${r.soon ? 'var(--warning)' : 'var(--text-muted)'};font-weight:${r.soon ? '700' : '400'};">${r.soon}</td>
-          <td class="tabular" style="color:${r.over ? 'var(--danger)' : 'var(--text-muted)'};font-weight:${r.over ? '700' : '400'};">${r.over}</td>
-          <td>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <div class="progress-bar"><div class="progress-fill" style="width:${p}%;background:${p === 100 ? 'var(--success)' : 'var(--primary)'}"></div></div>
-              <span class="tabular" style="font-size:12px;font-weight:600;">${p}%</span>
-            </div>
-          </td>
-          <td><button class="btn btn-sm" data-open-aspect="${esc(r.aspect.id)}">Xem việc</button></td>
-        </tr>
-      `;
-    }).join('');
-    tbody.querySelectorAll('[data-open-aspect]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.getElementById('task-aspect-filter').value = btn.dataset.openAspect;
-        document.getElementById('task-assignee-filter').value = 'all';
-        document.getElementById('task-status-filter').value = 'all';
-        document.getElementById('task-deadline-filter').value = 'all';
-        switchView('tasks');
-      });
-    });
   }
 
-  document.getElementById('dash-aspect-filter').addEventListener('change', renderDashboard);
   document.getElementById('dash-assignee-filter').addEventListener('change', renderDashboard);
   document.getElementById('dash-soon-days').addEventListener('change', (e) => {
     state.emailConfig.soonDays = Number(e.target.value);
@@ -468,7 +383,6 @@
     renderAll();
   });
   document.getElementById('dash-reset-filters').addEventListener('click', () => {
-    document.getElementById('dash-aspect-filter').value = 'all';
     document.getElementById('dash-assignee-filter').value = 'all';
     renderDashboard();
   });
@@ -476,19 +390,17 @@
   // ---------------- RENDER TASKS ----------------
   function getFilteredTasks() {
     const q = document.getElementById('task-search').value.trim().toLowerCase();
-    const aspect = document.getElementById('task-aspect-filter').value;
     const assignee = document.getElementById('task-assignee-filter').value;
     const status = document.getElementById('task-status-filter').value;
     const deadline = document.getElementById('task-deadline-filter').value;
     const soonDays = Number(state.emailConfig.soonDays || 7);
 
     let list = state.tasks.filter(t => {
-      if (aspect !== 'all' && t.aspectId !== aspect) return false;
       if (assignee !== 'all' && t.assigneeId !== assignee) return false;
       if (status !== 'all' && t.status !== status) return false;
       if (deadline !== 'all' && getDeadlineStatus(t, soonDays) !== deadline) return false;
       if (q) {
-        const hay = `${t.id} ${t.title} ${t.description || ''} ${t.collaborators || ''} ${getMember(t.assigneeId).name} ${getAspect(t.aspectId).name}`.toLowerCase();
+        const hay = `${t.id} ${t.title} ${t.description || ''} ${t.collaborators || ''} ${getMember(t.assigneeId).name}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -500,7 +412,6 @@
       if (k === 'priority') return ((PRIORITY_WEIGHT[a.priority] || 0) - (PRIORITY_WEIGHT[b.priority] || 0)) * dir;
       if (k === 'progress') return ((a.progress || 0) - (b.progress || 0)) * dir;
       if (k === 'assignee') return getMember(a.assigneeId).name.localeCompare(getMember(b.assigneeId).name, 'vi') * dir;
-      if (k === 'aspect') return getAspect(a.aspectId).name.localeCompare(getAspect(b.aspectId).name, 'vi') * dir;
       if (k === 'dueDate') { const av = a.dueDate || '9999-12-31', bv = b.dueDate || '9999-12-31'; return av.localeCompare(bv) * dir; }
       return String(a[k] || '').localeCompare(String(b[k] || ''), 'vi') * dir;
     });
@@ -523,11 +434,10 @@
     if (taskViewMode === 'list') {
       const tbody = document.getElementById('tasks-tbody');
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="10" class="empty">Không tìm thấy công việc phù hợp bộ lọc.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="empty">Không tìm thấy công việc phù hợp bộ lọc.</td></tr>`;
         return;
       }
       tbody.innerHTML = list.map(t => {
-        const asp = getAspect(t.aspectId);
         const mem = getMember(t.assigneeId);
         const checked = selectedTaskIds.has(t.id) ? 'checked' : '';
         return `
@@ -538,7 +448,6 @@
               <div style="font-weight:600;cursor:pointer;color:var(--text);" data-edit="${esc(t.id)}">${esc(t.title)}</div>
               ${t.description ? `<div style="font-size:12px;color:var(--text-muted);max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.description)}</div>` : ''}
             </td>
-            <td><span class="aspect-name"><i class="aspect-dot" style="background:${esc(asp.color)}"></i>${esc(asp.name)}</span></td>
             <td>
               <div class="assignee-cell">
                 <span class="avatar" style="background:${esc(mem.color)}">${esc(initials(mem.name))}</span>
@@ -603,7 +512,6 @@
               <span class="badge badge-neutral tabular">${items.length}</span>
             </div>
             ${items.map(t => {
-              const asp = getAspect(t.aspectId);
               const mem = getMember(t.assigneeId);
               return `
                 <div class="kanban-card" draggable="true" data-id="${esc(t.id)}">
@@ -612,9 +520,6 @@
                     ${priorityBadgeHTML(t.priority)}
                   </div>
                   <div class="kanban-title" data-edit="${esc(t.id)}">${esc(t.title)}</div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <span class="aspect-name" style="font-size:12px;color:var(--text-secondary);"><i class="aspect-dot" style="background:${esc(asp.color)}"></i>${esc(asp.name)}</span>
-                  </div>
                   <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">
                     <span class="tabular" style="color:var(--text-muted);">${formatDateVN(t.dueDate)}</span>
                     ${deadlineBadgeHTML(t, soonDays)}
@@ -661,12 +566,11 @@
 
   document.getElementById('tasks-view-list').addEventListener('click', () => { taskViewMode = 'list'; renderTasks(); });
   document.getElementById('tasks-view-kanban').addEventListener('click', () => { taskViewMode = 'kanban'; renderTasks(); });
-  ['task-search', 'task-aspect-filter', 'task-assignee-filter', 'task-status-filter', 'task-deadline-filter'].forEach(id => {
+  ['task-search', 'task-assignee-filter', 'task-status-filter', 'task-deadline-filter'].forEach(id => {
     document.getElementById(id).addEventListener(id === 'task-search' ? 'input' : 'change', renderTasks);
   });
   document.getElementById('task-clear-filters').addEventListener('click', () => {
     document.getElementById('task-search').value = '';
-    document.getElementById('task-aspect-filter').value = 'all';
     document.getElementById('task-assignee-filter').value = 'all';
     document.getElementById('task-status-filter').value = 'all';
     document.getElementById('task-deadline-filter').value = 'all';
@@ -702,7 +606,6 @@
     return {
       title: document.getElementById('f-title').value.trim(),
       description: document.getElementById('f-desc').value.trim(),
-      aspectId: document.getElementById('f-aspect').value,
       assigneeId: document.getElementById('f-assignee').value,
       status: document.getElementById('f-status').value,
       priority: document.getElementById('f-priority').value,
@@ -721,7 +624,6 @@
     document.getElementById('f-id').value = task ? task.id : '';
     document.getElementById('f-title').value = task ? task.title : '';
     document.getElementById('f-desc').value = task ? (task.description || '') : '';
-    document.getElementById('f-aspect').value = task ? task.aspectId : (state.aspects[0]?.id || '');
     document.getElementById('f-assignee').value = task ? (task.assigneeId || '') : (currentUser?.id || '');
     document.getElementById('f-status').value = task ? task.status : 'in_progress';
     document.getElementById('f-priority').value = task ? task.priority : 'medium';
@@ -857,7 +759,6 @@
     document.querySelectorAll('[data-edit-member]').forEach(btn => btn.addEventListener('click', () => openMemberModal(btn.dataset.editMember)));
     document.querySelectorAll('[data-view-member-tasks]').forEach(btn => btn.addEventListener('click', () => {
       document.getElementById('task-assignee-filter').value = btn.dataset.viewMemberTasks;
-      document.getElementById('task-aspect-filter').value = 'all';
       document.getElementById('task-status-filter').value = 'all';
       document.getElementById('task-deadline-filter').value = 'all';
       switchView('tasks');
@@ -933,42 +834,6 @@
     renderAll();
   });
 
-  // Aspect Manager Modal
-  function renderAspectManager() {
-    document.getElementById('aspect-list').innerHTML = state.aspects.map(a => `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);">
-        <span class="aspect-name"><i class="aspect-dot" style="background:${esc(a.color)}"></i>${esc(a.name)}</span>
-        <button class="btn btn-sm btn-danger" data-del-aspect="${esc(a.id)}">Xóa</button>
-      </div>
-    `).join('');
-    document.querySelectorAll('[data-del-aspect]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (state.aspects.length <= 1) return showToast('Cần giữ lại ít nhất 1 khía cạnh', 'danger');
-        state.aspects = state.aspects.filter(a => a.id !== btn.dataset.delAspect);
-        saveState();
-        populateSelects();
-        renderAspectManager();
-        renderAll();
-      });
-    });
-  }
-  document.getElementById('btn-manage-aspects').addEventListener('click', () => {
-    renderAspectManager();
-    openModal('aspect-modal');
-  });
-  document.getElementById('btn-add-aspect').addEventListener('click', () => {
-    const name = document.getElementById('new-aspect-name').value.trim();
-    const color = document.getElementById('new-aspect-color').value;
-    if (!name) return;
-    state.aspects.push({ id: `asp_${Date.now()}`, name, color });
-    document.getElementById('new-aspect-name').value = '';
-    saveState();
-    populateSelects();
-    renderAspectManager();
-    renderAll();
-    showToast(`Đã thêm khía cạnh "${name}"`, 'success');
-  });
-
   // ---------------- EMAIL REMINDER CENTER ----------------
   function getEmailContext() {
     const target = document.getElementById('email-target').value || 'all';
@@ -1000,7 +865,6 @@
             <tr style="background:#f4f7fb;">
               <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Mã</th>
               <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Đầu mục công việc</th>
-              <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Khía cạnh</th>
               <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Phụ trách</th>
               <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Hạn</th>
             </tr>
@@ -1013,7 +877,6 @@
                 <tr>
                   <td style="padding:8px;border:1px solid #d9e1eb;font-weight:600;color:#475569;">${esc(t.id)}</td>
                   <td style="padding:8px;border:1px solid #d9e1eb;color:#152233;"><strong>${esc(t.title)}</strong><br><span style="font-size:11px;color:#64748b;">${esc(STATUS_LABELS[t.status])} · ${t.progress || 0}%</span></td>
-                  <td style="padding:8px;border:1px solid #d9e1eb;color:#334155;">${esc(getAspect(t.aspectId).name)}</td>
                   <td style="padding:8px;border:1px solid #d9e1eb;color:#334155;">${esc(getMember(t.assigneeId).name)}</td>
                   <td style="padding:8px;border:1px solid #d9e1eb;white-space:nowrap;"><strong style="color:${color};">${formatDateVN(t.dueDate)}</strong><br><span style="font-size:11px;color:${color};">${note}</span></td>
                 </tr>
@@ -1063,13 +926,13 @@
     if (!ctx.overdue.length) lines.push('(Không có)');
     ctx.overdue.forEach(t => {
       const d = Math.abs(daysDiffFromToday(t.dueDate));
-      lines.push(`- [${t.id}] ${t.title} | ${getAspect(t.aspectId).name} | ${getMember(t.assigneeId).name} | Hạn: ${formatDateVN(t.dueDate)} (quá hạn ${d} ngày)`);
+      lines.push(`- [${t.id}] ${t.title} | ${getMember(t.assigneeId).name} | Hạn: ${formatDateVN(t.dueDate)} (quá hạn ${d} ngày)`);
     });
     lines.push('', `=== 2. GẦN ĐẾN HẠN TRONG ${ctx.soonDays} NGÀY (${ctx.soon.length}) ===`);
     if (!ctx.soon.length) lines.push('(Không có)');
     ctx.soon.forEach(t => {
       const d = daysDiffFromToday(t.dueDate);
-      lines.push(`- [${t.id}] ${t.title} | ${getAspect(t.aspectId).name} | ${getMember(t.assigneeId).name} | Hạn: ${formatDateVN(t.dueDate)} (${d === 0 ? 'hôm nay' : `còn ${d} ngày`})`);
+      lines.push(`- [${t.id}] ${t.title} | ${getMember(t.assigneeId).name} | Hạn: ${formatDateVN(t.dueDate)} (${d === 0 ? 'hôm nay' : `còn ${d} ngày`})`);
     });
     lines.push('', 'Trân trọng, TaskFlow 365');
     return lines.join('\n');
@@ -1205,7 +1068,9 @@
   const EMAIL_KEY = 'ssqa_email';
   const MAIL_CFG_KEY = 'ssqa_email_config';
   const SEP = '|';
-  const COLLECTIONS = ['aspects', 'members', 'tasks'];
+  const COLLECTIONS = ['members', 'tasks'];
+  // Trường đã bỏ nhưng còn trong dữ liệu gốc hoặc tệp thay đổi cũ: không đọc vào nữa
+  const REMOVED_FIELDS = ['aspectId'];
 
   let store = null;
   let backend = null;
@@ -1228,7 +1093,7 @@
   let installPrompt = null;
 
   function emptyState() {
-    return { aspects: [], members: [], tasks: [], reminderHistory: [], emailConfig: { soonDays: 7 } };
+    return { members: [], tasks: [], reminderHistory: [], emailConfig: { soonDays: 7 } };
   }
   function readLocal(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
@@ -1247,7 +1112,7 @@
     const childId = (item, i) => item.id || (item.id = isBase ? `b${String(i).padStart(4, '0')}` : `n${Date.now()}${randomId(4)}`);
     COLLECTIONS.forEach(col => (src[col] || []).forEach(item => {
       Object.keys(item).forEach(field => {
-        if (field === 'id' || field === 'comments' || item[field] === undefined) return;
+        if (field === 'id' || field === 'comments' || item[field] === undefined || REMOVED_FIELDS.includes(field)) return;
         flat.set([col, item.id, field].join(SEP), item[field]);
       });
       (item.comments || []).forEach((c, i) => flat.set([col, item.id, 'comments', childId(c, i)].join(SEP), c));
@@ -1271,13 +1136,13 @@
     changeFiles.forEach(f => apply(f.data));
     apply(own);
 
-    const items = { aspects: new Map(), members: new Map(), tasks: new Map() };
+    const items = { members: new Map(), tasks: new Map() };
     const history = [];
     lastEdit = new Map();
     cells.forEach((cell, key) => {
       const [col, id, field, sub] = key.split(SEP);
       if (col === 'history') { history.push({ cell, item: cell.v }); return; }
-      if (!items[col]) return;
+      if (!items[col] || REMOVED_FIELDS.includes(field)) return;
       if (!items[col].has(id)) items[col].set(id, { obj: { id }, comments: [], deleted: false });
       const it = items[col].get(id);
       if (field === '_del') it.deleted = Boolean(cell.v);
@@ -1290,7 +1155,6 @@
       .filter(it => !it.deleted && it.obj[required])
       .map(it => col === 'tasks' ? { ...it.obj, comments: it.comments.sort(byTime).map(c => ({ ...c.item })) } : it.obj);
     return {
-      aspects: collect('aspects', 'name'),
       members: collect('members', 'name'),
       tasks: collect('tasks', 'title'),
       reminderHistory: history.sort(byTime).map(h => ({ ...h.item })),
@@ -1578,7 +1442,7 @@
       if (!file) return;
       let data = null;
       try { data = JSON.parse(await file.text()); } catch (e) { /* báo lỗi bên dưới */ }
-      if (!data || !['aspects', 'members', 'tasks'].every(k => Array.isArray(data[k]))) {
+      if (!data || !['members', 'tasks'].every(k => Array.isArray(data[k]))) {
         return showToast('Tệp này không phải bản sao lưu JSON tải từ web của phòng.', 'danger');
       }
       const time = Date.now();
@@ -1902,14 +1766,14 @@
   });
 
   function exportCSV() {
-    const headers = ['CreatedDate', 'Title', 'WorkUpdate', 'Priority', 'AssigneeName', 'AssigneeEmail', 'Collaborator/Supporter', 'StartDate', 'DueDate', 'Status', 'Category', 'Notes'];
+    const headers = ['CreatedDate', 'Title', 'WorkUpdate', 'Priority', 'AssigneeName', 'AssigneeEmail', 'Collaborator/Supporter', 'StartDate', 'DueDate', 'Status', 'Notes'];
     const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = state.tasks.map(t => [
       t.createdDate || t.startDate || '', t.title, t.description || '',
       PRIORITY_LABELS[t.priority] || t.priority,
       getMember(t.assigneeId).name, getMember(t.assigneeId).email, t.collaborators || '',
       t.startDate || '', t.dueDate || '',
-      STATUS_LABELS[t.status] || t.status, getAspect(t.aspectId).name, t.notes || ''
+      STATUS_LABELS[t.status] || t.status, t.notes || ''
     ].map(csvEsc).join(','));
     const content = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
     downloadFile('cong-viec-ssqa.csv', content, 'text/csv;charset=utf-8;');
@@ -1917,7 +1781,6 @@
   }
 
   document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
-  document.getElementById('btn-export-csv-dash').addEventListener('click', exportCSV);
 
   function renderAll() {
     updateAlertsAndBanner();
