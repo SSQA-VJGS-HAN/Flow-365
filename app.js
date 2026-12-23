@@ -788,8 +788,7 @@
       dueDate: document.getElementById('f-due').value,
       completedDate: document.getElementById('f-status').value === 'done' ? document.getElementById('f-completed').value : '',
       progress: Number(document.getElementById('f-progress').value),
-      collaborators: document.getElementById('f-collaborators').value.trim(),
-      notes: document.getElementById('f-notes').value.trim()
+      collaborators: document.getElementById('f-collaborators').value.trim()
     };
   }
   function openTaskModal(id = null) {
@@ -810,7 +809,6 @@
     document.getElementById('f-progress').value = task ? (task.progress || 0) : 0;
     document.getElementById('f-progress-val').textContent = `${task ? (task.progress || 0) : 0}%`;
     document.getElementById('f-collaborators').value = task ? (task.collaborators || '') : '';
-    document.getElementById('f-notes').value = task ? (task.notes || '') : '';
     const edit = task && lastEdit.get(task.id);
     document.getElementById('f-last-edit').textContent = edit ? `Sửa lần cuối: ${edit.by || 'không rõ'}, ${new Date(edit.t).toLocaleString('vi-VN')}` : '';
     formOriginal = readTaskForm();
@@ -821,9 +819,12 @@
   }
 
   function renderComments(task) {
-    const list = task.comments || [];
+    const list = [...(task.comments || [])];
+    // Ô ghi chú riêng đã bỏ. Nội dung cũ chưa có trong các cập nhật thì vẫn hiện ở đây để không mất
+    const oldNote = (task.notes || '').trim();
+    if (oldNote && !list.some(c => (c.text || '').trim() === oldNote)) list.unshift({ author: 'Ghi chú cũ', time: '', text: oldNote });
     document.getElementById('f-comment-list').innerHTML = list.length
-      ? list.slice().reverse().map(c => `<div class="comment-item"><div class="comment-meta"><strong>${esc(c.author)}</strong> · ${esc(c.time)}</div><div>${esc(c.text)}</div></div>`).join('')
+      ? list.slice().reverse().map(c => `<div class="comment-item"><div class="comment-meta"><strong>${esc(c.author)}</strong>${c.time ? ` · ${esc(c.time)}` : ''}</div><div>${esc(c.text)}</div></div>`).join('')
       : `<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">Chưa có ghi chú nào.</div>`;
   }
 
