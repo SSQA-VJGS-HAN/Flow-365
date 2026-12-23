@@ -887,8 +887,9 @@ tbody tr:last-child td { border-bottom: none; }
 }
 
 /* Dải báo khi mở web trên máy để chạy thử */
-.test-banner { display: none; padding: 6px 12px; text-align: center; font-weight: 600; background: var(--warning-soft); color: var(--warning); }
-.test-mode .test-banner { display: block; }
+.test-banner { display: none; padding: 6px 12px; gap: 6px 12px; flex-wrap: wrap; align-items: center; justify-content: center; font-weight: 600; background: var(--warning-soft); color: var(--warning); }
+.test-mode .test-banner { display: flex; }
+.test-banner [hidden] { display: none; }
 
 /* Thành viên đã nghỉ */
 #team-retired:not(:empty) { margin-top: 24px; }

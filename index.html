@@ -9,11 +9,16 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="Ứng dụng web quản lý đầu mục công việc cho nhóm nhỏ, lưu trữ trên OneDrive, dashboard theo khía cạnh và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
-  <meta name="phien-ban" content="4" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <meta name="phien-ban" content="5" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
-  <div class="test-banner">CHẠY THỬ: dữ liệu mẫu, không ảnh hưởng dữ liệu của phòng</div>
+  <div class="test-banner">
+    <span id="test-text">CHẠY THỬ: dữ liệu mẫu, không ảnh hưởng dữ liệu của phòng</span>
+    <button class="btn btn-sm" id="btn-test-load">Nạp bản sao dữ liệu thật</button>
+    <button class="btn btn-sm" id="btn-test-sample" hidden>Về dữ liệu mẫu</button>
+    <input type="file" id="test-file" accept=".json,application/json" hidden />
+  </div>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -512,8 +517,8 @@
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script src="lib/firebase.js"></script>
-  <script src="config.js?v=4"></script>
-  <script src="du-lieu-mau.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="config.js?v=5"></script>
+  <script src="du-lieu-mau.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

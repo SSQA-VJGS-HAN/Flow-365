@@ -1537,22 +1537,57 @@
     };
   }
 
-  // ----- Chạy thử trên máy: dữ liệu mẫu, chỉ lưu trong trình duyệt này -----
+  // ----- Chạy thử trên máy: dữ liệu mẫu hoặc bản sao dữ liệu thật, chỉ lưu trong trình duyệt này -----
   const TEST_MODE = location.hostname !== LIVE_HOST;
+  const TEST_COPY_KEY = 'ssqa_ban_sao';
+  const TEST_CHANGES_KEY = 'ssqa_mau';
   function sampleStore() {
-    const KEY = 'ssqa_mau';
-    const files = () => readLocal(KEY) || {};
+    const copy = readLocal(TEST_COPY_KEY);
+    const files = () => readLocal(TEST_CHANGES_KEY) || {};
     return {
       kind: 'sample',
-      label: 'Dữ liệu mẫu',
-      readBase: async () => JSON.stringify(window.DU_LIEU_MAU),
+      label: copy ? 'Bản sao dữ liệu thật' : 'Dữ liệu mẫu',
+      readBase: async () => JSON.stringify(copy ? copy.data : window.DU_LIEU_MAU),
       list: async () => ({
         baseTag: 'mau',
         changes: Object.entries(files()).map(([name, text]) => ({ name, tag: String(text.length), read: async () => text }))
       }),
       readChange: async (name) => files()[name] || null,
-      writeChange: async (name, text) => { if (!writeLocal(KEY, { ...files(), [name]: text })) throw new Error('Trình duyệt hết chỗ lưu'); }
+      writeChange: async (name, text) => { if (!writeLocal(TEST_CHANGES_KEY, { ...files(), [name]: text })) throw new Error('Trình duyệt hết chỗ lưu'); }
     };
+  }
+
+  function initTestMode() {
+    document.body.classList.add('test-mode');
+    const copy = readLocal(TEST_COPY_KEY);
+    if (copy) document.getElementById('test-text').textContent = `CHẠY THỬ: bản sao dữ liệu thật, nạp lúc ${new Date(copy.time).toLocaleString('vi-VN')}. Sửa ở đây không ảnh hưởng dữ liệu của phòng`;
+    document.getElementById('btn-test-sample').hidden = !copy;
+    // Đổi bộ dữ liệu thì bỏ mọi chỉnh sửa thử trước đó
+    const switchData = async (change = () => {}) => {
+      await flush();
+      localStorage.removeItem(TEST_CHANGES_KEY);
+      Object.keys(localStorage).filter(k => k.startsWith('ssqa_own_mau')).forEach(k => localStorage.removeItem(k));
+      change();
+      location.reload();
+    };
+    const input = document.getElementById('test-file');
+    document.getElementById('btn-test-load').addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      let data = null;
+      try { data = JSON.parse(await file.text()); } catch (e) { /* báo lỗi bên dưới */ }
+      if (!data || !['aspects', 'members', 'tasks'].every(k => Array.isArray(data[k]))) {
+        return showToast('Tệp này không phải bản sao lưu JSON tải từ web của phòng.', 'danger');
+      }
+      const time = Date.now();
+      if (!writeLocal(TEST_COPY_KEY, { time, data: { ...data, datasetId: `mau_${time}` } })) {
+        return showToast('Trình duyệt hết chỗ lưu, chưa nạp được bản sao.', 'danger');
+      }
+      switchData();
+    });
+    document.getElementById('btn-test-sample').addEventListener('click', () => switchData(() => localStorage.removeItem(TEST_COPY_KEY)));
   }
 
   // ----- Mở dữ liệu -----
@@ -1817,7 +1852,7 @@
 
   async function start() {
     if (TEST_MODE) {
-      document.body.classList.add('test-mode');
+      initTestMode();
       return openStore(sampleStore());
     }
     await reloadIfOutdated();

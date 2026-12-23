@@ -1,0 +1,5 @@
+# Bản sao lưu dữ liệu thật: repository này công khai, không được đưa lên
+*.json
+*.csv
+*.xlsx
+*.eml
