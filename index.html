@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SSQA TaskFlow 365 — Công việc phòng SSQA (VJGS)</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="Ứng dụng web quản lý đầu mục công việc cho nhóm nhỏ, lưu trữ trên OneDrive, dashboard theo khía cạnh và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
   <style>
@@ -1217,6 +1219,7 @@
             <p id="store-info" style="margin-top:0;"></p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-primary" id="btn-refresh-now">Lấy dữ liệu mới ngay</button>
+              <button class="btn btn-install" style="display:none;">Cài thành ứng dụng</button>
               <button class="btn" id="btn-change-folder">Chọn thư mục khác</button>
             </div>
           </div>
@@ -2655,6 +2658,8 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
       let renderPending = false;
       let currentUser = null;
       let needSignIn = false;
+      let needPermission = false;
+      let installPrompt = null;
 
       function emptyState() {
         return { aspects: [], members: [], tasks: [], reminderHistory: [], emailConfig: { soonDays: 7 } };
@@ -2863,8 +2868,9 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
         console.warn('Sync error', err);
         let msg = writing ? 'Chưa lưu được lên OneDrive, web sẽ tự thử lại. Thay đổi đang được giữ trên máy này.' : 'Chưa đọc được dữ liệu mới từ OneDrive, web sẽ tự thử lại.';
         if (err.needSignIn) { needSignIn = true; msg = 'Phiên đăng nhập đã hết hạn. Bấm vào ô trạng thái ở góc trên để đăng nhập lại.'; }
-        else if (err.status === 403 || err.name === 'NotAllowedError' || err.name === 'NoModificationAllowedError') msg = 'Bạn chưa có quyền sửa thư mục dữ liệu. Hãy nhờ người quản lý cấp quyền chỉnh sửa.';
-        setSyncStatus('error', err.needSignIn ? 'Cần đăng nhập lại' : writing || dirtyCount ? 'Chưa lưu được' : 'Mất kết nối OneDrive');
+        else if (err.name === 'NotAllowedError' && store.kind === 'folder') { needPermission = true; msg = 'Trình duyệt đã tạm khóa quyền vào thư mục. Bấm vào ô trạng thái ở góc trên để mở lại. Thay đổi của bạn vẫn được giữ trên máy này.'; }
+        else if (err.status === 403 || err.name === 'NoModificationAllowedError') msg = 'Bạn chưa có quyền sửa thư mục dữ liệu. Hãy nhờ người quản lý cấp quyền chỉnh sửa.';
+        setSyncStatus('error', err.needSignIn ? 'Cần đăng nhập lại' : needPermission ? 'Bấm để mở lại quyền' : writing || dirtyCount ? 'Chưa lưu được' : 'Mất kết nối OneDrive');
         if (msg !== lastErrorShown) { showToast(msg, 'danger'); lastErrorShown = msg; setTimeout(() => { lastErrorShown = ''; }, 60000); }
       }
 
@@ -2873,6 +2879,7 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
         const readFrom = async (d, name) => (await (await d.getFileHandle(name)).getFile()).text();
         return {
           kind: 'folder',
+          dir,
           label: dir.name,
           readBase: () => readFrom(dir, DATA_FILE),
           async list() {
@@ -3049,7 +3056,11 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
         renderAll();
       }
       document.getElementById('btn-user').addEventListener('click', () => { if (store && store.kind === 'folder') askUser(); });
-      document.getElementById('sync-status-pill').addEventListener('click', () => {
+      document.getElementById('sync-status-pill').addEventListener('click', async () => {
+        if (needPermission) {
+          if (await store.dir.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
+          needPermission = false;
+        }
         if (needSignIn) cloudApp.loginRedirect({ scopes: SCOPES });
         else refresh();
       });
@@ -3061,16 +3072,23 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
         }
         showGate(`<h2>Mở dữ liệu công việc SSQA</h2>
           ${savedDir
-            ? `<p>Bấm nút dưới đây và chọn cho phép để mở lại thư mục <strong>${esc(savedDir.name)}</strong>.</p>`
+            ? `<p>Web đã nhớ thư mục <strong>${esc(savedDir.name)}</strong>, bạn không cần chọn lại.</p>
+               <p>Bấm nút dưới đây. Khi trình duyệt hỏi, chọn <strong>Cho phép trong mọi lần truy cập</strong> (Allow on every visit) để lần sau web tự mở.</p>`
             : `<p>Chọn thư mục OneDrive dùng chung của phòng, là thư mục có tệp <code>${DATA_FILE}</code>. Trình duyệt sẽ hỏi quyền sửa tệp, hãy chọn cho phép.</p>`}
           <div class="gate-actions">
             ${savedDir ? '<button class="btn btn-primary" id="gate-reopen">Mở lại dữ liệu</button>' : ''}
+            <button class="btn btn-install" style="display:none;">Cài thành ứng dụng</button>
             <button class="btn ${savedDir ? '' : 'btn-primary'}" id="gate-pick">${savedDir ? 'Chọn thư mục khác' : 'Chọn thư mục'}</button>
           </div>`, error);
+        updateInstallButtons();
         const connect = async (dir) => {
           try {
             await openStore(folderStore(dir));
-            handleDb('readwrite', s => s.put(dir, 'dir')).catch(() => {});
+            if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+            handleDb('readwrite', s => s.put(dir, 'dir')).catch((err) => {
+              console.warn('Cannot remember folder', err);
+              showToast('Trình duyệt này không cho web ghi nhớ thư mục, nên lần sau bạn phải chọn lại.', 'danger');
+            });
           } catch (err) {
             store = null;
             folderGate(null, err.name === 'NotFoundError' ? `Thư mục "${dir.name}" không có tệp ${DATA_FILE}. Hãy chọn lại.` : `Không mở được dữ liệu: ${err.message}`);
@@ -3110,12 +3128,29 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
         }
       }
 
+      // Khi đã cài thành ứng dụng, trình duyệt giữ quyền vào thư mục nên web tự mở dữ liệu
+      function updateInstallButtons() {
+        document.querySelectorAll('.btn-install').forEach(btn => { btn.style.display = installPrompt ? '' : 'none'; });
+      }
+      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; updateInstallButtons(); });
+      window.addEventListener('appinstalled', () => { installPrompt = null; updateInstallButtons(); });
+      document.addEventListener('click', async (e) => {
+        if (!installPrompt || !e.target.closest('.btn-install')) return;
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        updateInstallButtons();
+      });
+
       async function start() {
         if (CLOUD_CONFIG.clientId && CLOUD_CONFIG.tenantId && CLOUD_CONFIG.folderUrl) return startCloud();
         let dir = null;
         try { dir = await handleDb('readonly', s => s.get('dir')); } catch (e) { /* chưa từng mở */ }
         if (dir && await dir.queryPermission({ mode: 'readwrite' }) === 'granted') {
-          try { return await openStore(folderStore(dir)); } catch (err) { store = null; }
+          try { return await openStore(folderStore(dir)); } catch (err) {
+            store = null;
+            return folderGate(dir, err.name === 'NotFoundError' ? `Không thấy tệp ${DATA_FILE} trong thư mục. Hãy kiểm tra OneDrive đã đồng bộ xong chưa.` : `Không mở được dữ liệu: ${err.message}`);
+          }
         }
         folderGate(dir || null);
       }
