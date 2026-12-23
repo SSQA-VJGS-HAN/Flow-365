@@ -179,7 +179,11 @@
     btn.addEventListener('click', () => closeModal(btn.dataset.close));
   });
   document.querySelectorAll('.modal-backdrop').forEach(bd => {
-    bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); });
+    // Chỉ đóng khi cả nhấn và thả chuột đều ở nền: kéo bôi đen chữ rồi thả ra ngoài khung thì giữ nguyên
+    let pressed = false;
+    bd.addEventListener('mousedown', (e) => { pressed = e.target === bd; });
+    bd.addEventListener('mouseup', (e) => { if (e.target !== bd) pressed = false; });
+    bd.addEventListener('click', (e) => { if (pressed && e.target === bd) bd.classList.remove('open'); });
   });
 
   // Banner & Alerts
