@@ -1003,13 +1003,21 @@
     document.getElementById('m-color').value = mem ? (mem.color || '#0f6cbd') : '#0f6cbd';
     document.getElementById('m-inactive').checked = Boolean(mem && mem.inactive);
     formAvatar = mem ? (mem.avatar || '') : '';
-    document.getElementById('m-avatar-group').hidden = !(mem && currentUser && [mem.id, MANAGER_ID].includes(currentUser.id));
+    // Tên và email của người đã có trong danh sách: chỉ người quản lý sửa được
+    ['m-name', 'm-email'].forEach(field => {
+      const input = document.getElementById(field);
+      input.disabled = Boolean(mem) && !isManager();
+      input.title = input.disabled ? `Chỉ ${getMember(MANAGER_ID).name} sửa được` : '';
+    });
+    document.getElementById('m-avatar-group').hidden = !(mem && currentUser && (mem.id === currentUser.id || isManager()));
     renderFormAvatar();
     document.getElementById('btn-delete-member').style.display = mem && state.members.length > 1 ? 'inline-flex' : 'none';
     openModal('member-modal');
   }
   // Ảnh được cắt vuông, thu nhỏ rồi lưu cùng dữ liệu của phòng, nên chỉ người đăng nhập mới xem được
   const MANAGER_ID = 'u6';
+  // Dữ liệu mẫu không có người quản lý nên không khóa
+  const isManager = () => Boolean(currentUser) && (currentUser.id === MANAGER_ID || (TEST_MODE && !state.members.some(m => m.id === MANAGER_ID)));
   const AVATAR_PX = 128;
   let formAvatar = '';
   function renderFormAvatar() {
@@ -1058,6 +1066,7 @@
     };
     if (id) {
       const m = state.members.find(x => x.id === id);
+      if (m && !isManager()) { payload.name = m.name; payload.email = m.email; }
       const inactive = document.getElementById('m-inactive').checked;
       if (inactive || (m && m.inactive)) payload.inactive = inactive;
       if (formAvatar || (m && m.avatar)) payload.avatar = formAvatar;

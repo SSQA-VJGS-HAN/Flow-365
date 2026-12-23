@@ -195,6 +195,7 @@ html.dark .brand-365 { color: #5cb3ff; }
 }
 .btn:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+input:disabled { opacity: 0.6; cursor: not-allowed; background: var(--bg-subtle); }
 .btn-primary {
   background: var(--primary);
   border-color: var(--primary);
