@@ -972,3 +972,5 @@ button.activity-title:hover { background: var(--bg-subtle); }
 /* Điện thoại xoay ngang: nhường chỗ cho danh sách */
 @media (max-height: 480px) { .filter-sticky { position: static; } #tasks-list-wrap th { top: var(--topbar-h, 60px); } }
 @media (max-height: 480px) and (max-width: 1240px) { #tasks-list-wrap th { top: 0; } }
+
+.account-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }

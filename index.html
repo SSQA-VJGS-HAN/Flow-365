@@ -38,7 +38,7 @@
           Email nhắc việc
           <span class="nav-badge" id="nav-alert-count">0</span>
         </button>
-        <button class="nav-tab" data-view="sync" role="tab">Dữ liệu</button>
+        <button class="nav-tab" data-view="sync" id="nav-sync" role="tab" hidden>Dữ liệu</button>
       </nav>
 
       <div class="topbar-actions">
@@ -336,7 +336,7 @@
             <p id="store-info" style="margin-top:0;"></p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-primary" id="btn-refresh-now">Lấy dữ liệu mới ngay</button>
-              <button class="btn" id="btn-sign-out">Đăng xuất</button>
+              <button class="btn btn-sign-out">Đăng xuất</button>
               <button class="btn btn-install" style="display:none;">Cài thành ứng dụng</button>
               <button class="btn" id="btn-change-folder">Chọn thư mục khác</button>
             </div>
@@ -476,6 +476,10 @@
             </div>
           </div>
           <label class="check-row"><input type="checkbox" id="m-inactive" /> Đã nghỉ (ẩn khỏi thống kê, giao việc và email; việc cũ vẫn giữ)</label>
+          <div class="account-row" id="m-account" hidden>
+            <button type="button" class="btn btn-sm btn-install" style="display:none;">Cài thành ứng dụng</button>
+            <button type="button" class="btn btn-sm btn-sign-out">Đăng xuất</button>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-danger" id="btn-delete-member" style="display:none;">Xóa thành viên</button>

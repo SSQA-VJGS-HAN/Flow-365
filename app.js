@@ -1032,6 +1032,7 @@
       input.title = input.disabled ? `Chỉ ${getMember(MANAGER_ID).name} ${field === 'btn-delete-member' ? 'xóa' : 'sửa'} được` : '';
     });
     document.getElementById('m-avatar-group').hidden = !(mem && currentUser && (mem.id === currentUser.id || isManager()));
+    document.getElementById('m-account').hidden = !(mem && currentUser && mem.id === currentUser.id && (installPrompt || (store && store.kind === 'firebase')));
     renderFormAvatar();
     document.getElementById('btn-delete-member').style.display = mem && state.members.length > 1 ? 'inline-flex' : 'none';
     openModal('member-modal');
@@ -1854,7 +1855,8 @@
   document.getElementById('btn-user').addEventListener('click', () => {
     if (!store) return;
     if (store.kind !== 'firebase') askUser();
-    else if (currentUser.id) openMemberModal(currentUser.id);
+    else if (currentUser.id && state.members.some(m => m.id === currentUser.id)) openMemberModal(currentUser.id);
+    else if (confirm('Đăng xuất khỏi web?')) signOut();
   });
   document.getElementById('sync-status-pill').addEventListener('click', async () => {
     if (needPermission) {
@@ -2075,14 +2077,15 @@
     document.getElementById('store-info').innerHTML = store
       ? `<strong>${esc(store.label)}</strong> · ${state.tasks.length} công việc · ${store.kind === 'firebase' ? 'cập nhật ngay cho mọi người' : store.kind === 'sample' ? 'chạy thử, chỉ lưu trong trình duyệt này' : 'thư mục OneDrive đồng bộ trên máy này'}`
       : 'Chưa mở dữ liệu.';
-    document.getElementById('btn-sign-out').style.display = store && store.kind === 'firebase' ? '' : 'none';
     document.getElementById('btn-change-folder').style.display = store && store.kind === 'folder' ? '' : 'none';
   }
-  document.getElementById('btn-sign-out').addEventListener('click', async () => {
+  async function signOut() {
     await flush();
     if (isDirty() && !confirm('Còn thay đổi chưa lưu được lên máy chủ. Vẫn đăng xuất?')) return;
+    closeModal('member-modal');
     backend.signOut();
-  });
+  }
+  document.querySelectorAll('.btn-sign-out').forEach(btn => btn.addEventListener('click', signOut));
   document.getElementById('btn-refresh-now').addEventListener('click', refresh);
   document.getElementById('btn-change-folder').addEventListener('click', () => folderGate(null));
 
@@ -2116,7 +2119,15 @@
 
   document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
 
+  // Tab Dữ liệu chỉ dành cho người quản lý. Đăng xuất và cài ứng dụng có thêm trong hồ sơ của từng người
+  function renderAccess() {
+    const signedIn = Boolean(store) && store.kind === 'firebase';
+    document.getElementById('nav-sync').hidden = !isManager();
+    document.querySelectorAll('.btn-sign-out').forEach(btn => { btn.style.display = signedIn ? '' : 'none'; });
+    if (currentView === 'sync' && !isManager()) switchView('dashboard');
+  }
   function renderAll() {
+    renderAccess();
     updateAlertsAndBanner();
     if (currentView === 'dashboard') renderDashboard();
     if (currentView === 'tasks') renderTasks();
