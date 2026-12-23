@@ -1603,8 +1603,24 @@
     document.getElementById('btn-user').textContent = member.name;
     document.getElementById('btn-user').style.display = '';
     hideGate();
+    updateMemberNames();
     populateSelects();
     renderAll();
+  }
+  // Cập nhật một lần theo yêu cầu 23/12/2026, chạy trên máy của người quản lý: đổi "Mrs" thành "Ms",
+  // đánh dấu hai người đã nghỉ. Nếu sau này bỏ tick "Đã nghỉ" thì không đánh dấu lại.
+  function updateMemberNames() {
+    if (currentUser.id !== 'u6') return;
+    const toMs = (text) => text.replace(/\bMrs\b\.?\s*/g, 'Ms. ');
+    state.members.forEach(m => {
+      m.name = toMs(m.name);
+      if (['u1', 'u2'].includes(m.id) && m.inactive === undefined) m.inactive = true;
+    });
+    state.tasks.forEach(t => {
+      if (t.collaborators) t.collaborators = toMs(t.collaborators);
+      (t.comments || []).forEach(c => { if (c.author) c.author = toMs(c.author); });
+    });
+    saveState();
   }
   document.getElementById('btn-user').addEventListener('click', () => { if (store && store.kind !== 'firebase') askUser(); });
   document.getElementById('sync-status-pill').addEventListener('click', async () => {
@@ -1786,11 +1802,25 @@
     updateInstallButtons();
   });
 
+  // Trình duyệt có thể giữ index.html cũ tới 10 phút. Nếu trên máy chủ đã có phiên bản khác thì tải lại một lần.
+  async function reloadIfOutdated() {
+    if (TEST_MODE) return;
+    try {
+      const html = await (await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout(3000) })).text();
+      const latest = (html.match(/name="phien-ban" content="([^"]+)"/) || [])[1];
+      const mine = document.querySelector('meta[name="phien-ban"]').content;
+      if (!latest || latest === mine || sessionStorage.getItem('ssqa_ban_moi') === latest) return;
+      sessionStorage.setItem('ssqa_ban_moi', latest);
+      location.reload();
+    } catch (e) { /* mất mạng thì dùng bản đang có */ }
+  }
+
   async function start() {
     if (TEST_MODE) {
       document.body.classList.add('test-mode');
       return openStore(sampleStore());
     }
+    await reloadIfOutdated();
     if (FIREBASE_CONFIG) return startFirebase();
     let dir = null;
     try { dir = await handleDb('readonly', s => s.get('dir')); } catch (e) { /* chưa từng mở */ }
