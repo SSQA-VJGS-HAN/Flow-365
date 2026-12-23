@@ -889,3 +889,9 @@ tbody tr:last-child td { border-bottom: none; }
 /* Dải báo khi mở web trên máy để chạy thử */
 .test-banner { display: none; padding: 6px 12px; text-align: center; font-weight: 600; background: var(--warning-soft); color: var(--warning); }
 .test-mode .test-banner { display: block; }
+
+/* Thành viên đã nghỉ */
+#team-retired:not(:empty) { margin-top: 24px; }
+.retired-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); }
+.retired-row span { flex: 1; }
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }

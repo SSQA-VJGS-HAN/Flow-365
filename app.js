@@ -117,10 +117,15 @@
     return state.members.find(m => m.id === id) || { id: id || '', name: 'Chưa gán', email: '', role: '', color: '#64748b' };
   }
 
+  // Người đã nghỉ: không còn trong thống kê, danh sách giao việc và email; việc cũ vẫn giữ tên
+  const activeMembers = () => state.members.filter(m => !m.inactive);
+  const retiredMembers = () => state.members.filter(m => m.inactive);
+
   // Populate dropdowns
   function populateSelects() {
     const aspectOpts = state.aspects.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-    const memberOpts = state.members.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    const memberOpts = activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    const retiredOpts = (attr) => retiredMembers().map(m => `<option value="${esc(m.id)}"${attr}>${esc(m.name)} (đã nghỉ)</option>`).join('');
 
     const setKeepVal = (id, html) => {
       const el = document.getElementById(id);
@@ -133,10 +138,10 @@
     setKeepVal('dash-aspect-filter', `<option value="all">Tất cả khía cạnh</option>${aspectOpts}`);
     setKeepVal('dash-assignee-filter', `<option value="all">Tất cả thành viên</option>${memberOpts}`);
     setKeepVal('task-aspect-filter', `<option value="all">Mọi khía cạnh</option>${aspectOpts}`);
-    setKeepVal('task-assignee-filter', `<option value="all">Mọi người</option>${memberOpts}<option value="">Chưa gán</option>`);
+    setKeepVal('task-assignee-filter', `<option value="all">Mọi người</option>${memberOpts}<option value="">Chưa gán</option>${retiredOpts('')}`);
     setKeepVal('f-aspect', aspectOpts);
-    setKeepVal('f-assignee', `<option value="">Chưa gán</option>${memberOpts}`);
-    setKeepVal('email-target', `<option value="all">Toàn bộ nhóm (Tổng hợp tháng)</option>` + state.members.map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.email)})</option>`).join(''));
+    setKeepVal('f-assignee', `<option value="">Chưa gán</option>${memberOpts}${retiredOpts(' disabled')}`);
+    setKeepVal('email-target', `<option value="all">Toàn bộ nhóm (Tổng hợp tháng)</option>` + activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.email)})</option>`).join(''));
   }
 
   // Theme
@@ -328,7 +333,7 @@
     `;
 
     // Member workload chart
-    const memberRows = state.members.map(m => {
+    const memberRows = activeMembers().map(m => {
       const list = filtered.filter(t => t.assigneeId === m.id);
       return {
         member: m,
@@ -683,7 +688,7 @@
   });
   document.getElementById('btn-email-selected').addEventListener('click', () => {
     const tasks = state.tasks.filter(t => selectedTaskIds.has(t.id));
-    const emails = [...new Set(tasks.map(t => getMember(t.assigneeId).email).filter(Boolean))];
+    const emails = [...new Set(tasks.map(t => getMember(t.assigneeId)).filter(m => m.email && !m.inactive).map(m => m.email))];
     const bodyLines = tasks.map(t => `- [${t.id}] ${t.title} | Hạn: ${formatDateVN(t.dueDate)} | Phụ trách: ${getMember(t.assigneeId).name} | Trạng thái: ${STATUS_LABELS[t.status]}`);
     const subj = `[TaskFlow] Nhắc tiến độ ${tasks.length} đầu mục công việc`;
     const body = `Chào Anh/Chị,\n\nNhờ Anh/Chị cập nhật tiến độ các công việc sau:\n\n${bodyLines.join('\n')}\n\nTrân trọng.`;
@@ -808,7 +813,7 @@
   // ---------------- RENDER TEAM ----------------
   function renderTeam() {
     const soonDays = Number(state.emailConfig.soonDays || 7);
-    document.getElementById('team-grid').innerHTML = state.members.map(m => {
+    document.getElementById('team-grid').innerHTML = activeMembers().map(m => {
       const list = state.tasks.filter(t => t.assigneeId === m.id);
       const open = list.filter(t => t.status !== 'done').length;
       const over = list.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').length;
@@ -839,6 +844,16 @@
       `;
     }).join('');
 
+    const retired = retiredMembers();
+    document.getElementById('team-retired').innerHTML = retired.length ? `
+      <h3 class="card-title">Đã nghỉ</h3>
+      ${retired.map(m => `
+        <div class="retired-row">
+          <span>${esc(m.name)}</span>
+          <button class="btn btn-sm" data-view-member-tasks="${esc(m.id)}">Xem công việc cũ</button>
+          <button class="btn btn-sm" data-edit-member="${esc(m.id)}">Sửa</button>
+        </div>`).join('')}` : '';
+
     document.querySelectorAll('[data-edit-member]').forEach(btn => btn.addEventListener('click', () => openMemberModal(btn.dataset.editMember)));
     document.querySelectorAll('[data-view-member-tasks]').forEach(btn => btn.addEventListener('click', () => {
       document.getElementById('task-assignee-filter').value = btn.dataset.viewMemberTasks;
@@ -853,6 +868,20 @@
     }));
   }
 
+  // Tên trong ô phối hợp và ghi chú là chữ thường, không theo mã thành viên, nên đổi tên thì sửa cả ở đó.
+  // Chỉ thay khi trùng nguyên tên, để không sửa nhầm người có tên gần giống.
+  function renameInTasks(oldName, newName) {
+    state.tasks.forEach(t => {
+      if (t.collaborators) {
+        t.collaborators = t.collaborators.split(/([,;&\n])/).map(part => {
+          const name = part.trim();
+          return name === oldName || name.startsWith(`${oldName} (`) ? part.replace(oldName, () => newName) : part;
+        }).join('');
+      }
+      (t.comments || []).forEach(c => { if (c.author === oldName) c.author = newName; });
+    });
+  }
+
   function openMemberModal(id = null) {
     const mem = id ? state.members.find(m => m.id === id) : null;
     document.getElementById('member-modal-title').textContent = mem ? 'Sửa thông tin thành viên' : 'Thêm thành viên nhóm';
@@ -861,6 +890,7 @@
     document.getElementById('m-email').value = mem ? mem.email : '';
     document.getElementById('m-role').value = mem ? (mem.role || '') : '';
     document.getElementById('m-color').value = mem ? (mem.color || '#0f6cbd') : '#0f6cbd';
+    document.getElementById('m-inactive').checked = Boolean(mem && mem.inactive);
     document.getElementById('btn-delete-member').style.display = mem && state.members.length > 1 ? 'inline-flex' : 'none';
     openModal('member-modal');
   }
@@ -876,7 +906,13 @@
     };
     if (id) {
       const m = state.members.find(x => x.id === id);
-      if (m) Object.assign(m, payload);
+      const inactive = document.getElementById('m-inactive').checked;
+      if (inactive || (m && m.inactive)) payload.inactive = inactive;
+      if (m) {
+        if (m.name !== payload.name) renameInTasks(m.name, payload.name);
+        Object.assign(m, payload);
+        if (currentUser && currentUser.id === id) setUser(m);
+      }
       showToast('Đã cập nhật thành viên', 'success');
     } else {
       state.members.push({ id: `u_${Date.now()}`, ...payload });
@@ -938,7 +974,7 @@
     const target = document.getElementById('email-target').value || 'all';
     const soonDays = Number(document.getElementById('email-soon-days').value || state.emailConfig.soonDays || 7);
     const recipients = target === 'all'
-      ? state.members.filter(m => m.email)
+      ? activeMembers().filter(m => m.email)
       : state.members.filter(m => m.id === target);
     const scopedTasks = target === 'all'
       ? state.tasks
@@ -1558,7 +1594,7 @@
 
   function askUser() {
     showGate(`<h2>Bạn là ai?</h2><p>Tên này được ghi kèm mỗi thay đổi bạn thực hiện.</p>
-      <div class="gate-people">${state.members.map(m => `<button class="btn" data-user="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>`);
+      <div class="gate-people">${activeMembers().map(m => `<button class="btn" data-user="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>`);
     document.querySelectorAll('[data-user]').forEach(btn => btn.addEventListener('click', () => setUser(getMember(btn.dataset.user))));
   }
   function setUser(member) {
