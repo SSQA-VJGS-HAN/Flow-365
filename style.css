@@ -104,9 +104,13 @@ a:hover { text-decoration: underline; }
   flex-shrink: 0;
 }
 .brand-logo { width: 44px; height: 44px; border-radius: 50%; }
+.brand-flow { color: #d0202e; }
+.brand-365 { color: #0f6cbd; }
+html.dark .brand-flow { color: #ff6b6b; }
+html.dark .brand-365 { color: #5cb3ff; }
 .brand-text h1 {
   margin: 0;
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -865,7 +869,9 @@ tbody tr:last-child td { border-bottom: none; }
   .kpi-value { font-size: 24px; }
   .chart-row { grid-template-columns: 110px 1fr 48px; gap: 8px; }
   .form-row { grid-template-columns: 1fr; }
-  .brand-text span { display: none; }
+  .brand-text > span { display: none; }
+  .brand-text h1 { font-size: 17px; }
+  .brand-logo { width: 34px; height: 34px; }
   .btn-label-hide-sm { display: none; }
 }
 
