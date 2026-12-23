@@ -75,7 +75,7 @@
       <div class="page-head">
         <div>
           <h2>Dashboard</h2>
-          <p>Theo dõi tiến độ, điểm nghẽn quá hạn và khối lượng công việc của cả nhóm.</p>
+          <p>Theo dõi tiến độ và khối lượng công việc của cả nhóm</p>
         </div>
       </div>
 
@@ -122,11 +122,16 @@
       </div>
 
       <div class="grid-2">
-        <div class="card">
+        <div class="card deadline-card">
           <div class="card-header">
             <div>
               <h3 class="card-title">Deadline công việc theo Tháng</h3>
               <div class="card-sub">Số đầu mục đến hạn trong 6 tháng (trước &amp; sau hiện tại)</div>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="legend-swatch" style="background:var(--success)"></i>Hoàn thành</span>
+              <span class="legend-item"><i class="legend-swatch" style="background:var(--primary)"></i>Còn hạn</span>
+              <span class="legend-item"><i class="legend-swatch" style="background:var(--danger)"></i>Quá hạn</span>
             </div>
           </div>
           <div class="card-body" id="monthly-chart"></div>

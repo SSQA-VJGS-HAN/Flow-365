@@ -369,41 +369,20 @@
       });
     }
     const maxMonth = Math.max(2, ...months.map(m => m.total));
-    const chartH = 140;
-    const barW = 36;
-    const gap = 36;
-    const svgW = months.length * (barW + gap) + 20;
-    const barsSVG = months.map((m, i) => {
-      const x = 22 + i * (barW + gap);
-      const hDone = (m.done / maxMonth) * chartH;
-      const hOpen = (m.open / maxMonth) * chartH;
-      const hOver = (m.over / maxMonth) * chartH;
-      const yDone = chartH + 22 - hDone;
-      const yOpen = yDone - hOpen;
-      const yOver = yOpen - hOver;
+    document.getElementById('monthly-chart').innerHTML = months.map(m => {
+      const parts = [['Quá hạn', m.over, 'danger'], ['Còn hạn', m.open, 'primary'], ['Hoàn thành', m.done, 'success']].filter(([, n]) => n > 0);
+      // Đoạn quá thấp thì không ghi số bên trong
+      const segs = parts.map(([, n, color]) => `<div class="month-seg" style="flex-grow:${n};background:var(--${color})">${n / maxMonth >= 0.08 ? n : ''}</div>`).join('');
+      const detail = parts.length ? parts.map(([label, n]) => `${label}: ${n}`).join(', ') : 'Không có việc';
       return `
-        <g>
-          <rect x="${x}" y="${yDone}" width="${barW}" height="${hDone}" shape-rendering="crispEdges" fill="var(--success)" />
-          <rect x="${x}" y="${yOpen}" width="${barW}" height="${hOpen}" shape-rendering="crispEdges" fill="var(--primary)" />
-          <rect x="${x}" y="${yOver}" width="${barW}" height="${hOver}" shape-rendering="crispEdges" fill="var(--danger)" />
-          <text x="${x + barW / 2}" y="${Math.max(14, yOver - 6)}" text-anchor="middle" fill="var(--text-secondary)" font-size="12" font-weight="600">${m.total}</text>
-          <text x="${x + barW / 2}" y="${chartH + 40}" text-anchor="middle" fill="${m.isCurrent ? 'var(--primary)' : 'var(--text-muted)'}" font-size="12" font-weight="${m.isCurrent ? '700' : '500'}">${m.label}</text>
-        </g>
-      `;
+        <div class="month-col${m.isCurrent ? ' current' : ''}" title="${m.label}. ${detail}">
+          <div class="month-plot">
+            <strong class="tabular${m.total ? '' : ' zero'}">${m.total}</strong>
+            <div class="month-bar" style="height:calc((100% - 24px) * ${m.total / maxMonth})">${segs}</div>
+          </div>
+          <div class="month-label">${m.label}</div>
+        </div>`;
     }).join('');
-    document.getElementById('monthly-chart').innerHTML = `
-      <div style="overflow-x:auto;">
-        <svg viewBox="0 0 ${svgW} ${chartH + 54}" style="width:100%;max-height:205px;" role="img" aria-label="Biểu đồ lịch hạn công việc theo tháng">
-          <line x1="12" y1="${chartH + 22}" x2="${svgW - 12}" y2="${chartH + 22}" stroke="var(--border)" stroke-width="1"/>
-          ${barsSVG}
-        </svg>
-      </div>
-      <div class="chart-legend" style="justify-content:center;margin-top:4px;">
-        <span class="legend-item"><i class="legend-swatch" style="background:var(--success)"></i>Hoàn thành</span>
-        <span class="legend-item"><i class="legend-swatch" style="background:var(--primary)"></i>Còn hạn</span>
-        <span class="legend-item"><i class="legend-swatch" style="background:var(--danger)"></i>Quá hạn</span>
-      </div>
-    `;
 
     renderCompleted(filtered, assigneeFilter);
     renderActivity();
