@@ -240,8 +240,8 @@
 
     const total = filtered.length;
     const done = filtered.filter(t => t.status === 'done').length;
-    const inProg = filtered.filter(t => ['in_progress', 'review'].includes(shownStatus(t))).length;
-    const overdue = filtered.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').length;
+    const inProg = filtered.filter(t => shownStatus(t) === 'in_progress').length;
+    const late = filtered.filter(t => shownStatus(t) === 'todo').length;
     const soon = filtered.filter(t => getDeadlineStatus(t, soonDays) === 'soon').length;
     const pct = total ? Math.round((done / total) * 100) : 0;
 
@@ -261,19 +261,25 @@
         <div class="kpi-value">${soon}</div>
         <div class="kpi-meta">Cần nhắc nhở sớm</div>
       </button>
-      <button class="kpi-card danger" data-kpi="overdue">
+      <button class="kpi-card danger" data-kpi="todo">
         <div class="kpi-label">Đang quá hạn</div>
-        <div class="kpi-value">${overdue}</div>
+        <div class="kpi-value">${late}</div>
         <div class="kpi-meta">Ưu tiên xử lý sớm</div>
       </button>
     `;
+    // Mở tab Công việc với đúng nhóm việc vừa bấm
+    const openTasks = (status, deadline) => {
+      document.getElementById('task-search').value = '';
+      document.getElementById('task-assignee-filter').value = assigneeFilter;
+      document.getElementById('task-status-filter').value = status;
+      document.getElementById('task-deadline-filter').value = deadline;
+      switchView('tasks');
+    };
     document.querySelectorAll('.kpi-card').forEach(card => {
       card.addEventListener('click', () => {
         const k = card.dataset.kpi;
-        document.getElementById('task-assignee-filter').value = assigneeFilter;
-        document.getElementById('task-status-filter').value = k === 'in_progress' ? 'in_progress' : 'all';
-        document.getElementById('task-deadline-filter').value = (k === 'overdue' || k === 'soon') ? k : 'all';
-        switchView('tasks');
+        if (k === 'soon') openTasks('all', 'soon');
+        else openTasks(k, 'all');
       });
     });
 
@@ -305,10 +311,10 @@
         </svg>
         <div class="donut-stats">
           ${statusSeries.map(s => `
-            <div class="donut-stat-row" data-status="${s.key}">
+            <button type="button" class="donut-stat-row" data-status="${s.key}" title="Xem việc ${s.label}">
               <span class="legend-item"><i class="legend-swatch" style="background:${s.color}"></i>${s.label}</span>
               <strong class="tabular">${s.count}</strong>
-            </div>
+            </button>
           `).join('')}
         </div>
       </div>
@@ -325,6 +331,10 @@
     };
     donut.addEventListener('mouseover', (e) => highlight(e.target.closest('[data-status]')?.dataset.status));
     donut.addEventListener('mouseleave', () => highlight());
+    donut.addEventListener('click', (e) => {
+      const part = e.target.closest('[data-status]');
+      if (part) openTasks(part.dataset.status, 'all');
+    });
 
     // Member workload chart
     const memberRows = activeMembers().map(m => {
