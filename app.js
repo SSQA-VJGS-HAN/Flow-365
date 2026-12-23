@@ -1000,7 +1000,7 @@
     document.getElementById('m-name').value = mem ? mem.name : '';
     document.getElementById('m-email').value = mem ? mem.email : '';
     document.getElementById('m-role').value = mem ? (mem.role || '') : '';
-    document.getElementById('m-color').value = mem ? (mem.color || '#1a4480') : '#1a4480';
+    document.getElementById('m-color').value = mem ? (mem.color || '#0f6cbd') : '#0f6cbd';
     document.getElementById('m-inactive').checked = Boolean(mem && mem.inactive);
     formAvatar = mem ? (mem.avatar || '') : '';
     // Tên, email và nút xóa của người đã có trong danh sách: chỉ người quản lý dùng được
@@ -1125,10 +1125,10 @@
         <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin-top:8px;font-size:13px;font-family:'Segoe UI',Arial,sans-serif;">
           <thead>
             <tr style="background:#f4f7fb;">
-              <th align="left" style="background:#f4f7fb;padding:8px;border:1px solid #d9e1eb;color:#475569;">Mã</th>
-              <th align="left" style="background:#f4f7fb;padding:8px;border:1px solid #d9e1eb;color:#475569;">Đầu mục công việc</th>
-              <th align="left" style="background:#f4f7fb;padding:8px;border:1px solid #d9e1eb;color:#475569;">Phụ trách</th>
-              <th align="left" style="background:#f4f7fb;padding:8px;border:1px solid #d9e1eb;color:#475569;">Hạn</th>
+              <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Mã</th>
+              <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Đầu mục công việc</th>
+              <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Phụ trách</th>
+              <th align="left" style="padding:8px;border:1px solid #d9e1eb;color:#475569;">Hạn</th>
             </tr>
           </thead>
           <tbody>
@@ -1150,7 +1150,7 @@
     };
     return `
       <div style="font-family:'Segoe UI',Arial,sans-serif;color:#1c2836;line-height:1.5;">
-        <div style="background:#74102a;color:#ffffff;padding:18px 22px;">
+        <div style="background:#0f6cbd;color:#ffffff;padding:18px 22px;">
           <div style="font-size:12px;opacity:0.9;text-transform:uppercase;letter-spacing:0.05em;">SSQ-Track · Nhắc việc định kỳ</div>
           <div style="font-size:19px;font-weight:700;margin-top:4px;">Tổng hợp công việc tháng ${mk}</div>
         </div>
@@ -1158,21 +1158,21 @@
           <p style="margin:0 0 14px;font-size:13px;white-space:pre-line;">${esc(ctx.intro)}</p>
           <table cellpadding="0" cellspacing="0" border="0" style="margin-bottom:18px;font-family:'Segoe UI',Arial,sans-serif;">
             <tr>
-              <td style="padding:10px 16px;background:#fdeceb;border-radius:6px;text-align:center;">
-                <div style="font-size:20px;font-weight:700;color:#cc291c;">${ctx.overdue.length}</div>
-                <div style="font-size:11px;color:#912018;">Quá hạn</div>
+              <td style="padding:10px 16px;background:#fce8ec;border-radius:6px;text-align:center;">
+                <div style="font-size:20px;font-weight:700;color:#c4314b;">${ctx.overdue.length}</div>
+                <div style="font-size:11px;color:#8a1f32;">Quá hạn</div>
               </td>
               <td style="width:12px;"></td>
               <td style="padding:10px 16px;background:#fff3df;border-radius:6px;text-align:center;">
-                <div style="font-size:20px;font-weight:700;color:#a35600;">${ctx.soon.length}</div>
+                <div style="font-size:20px;font-weight:700;color:#b86200;">${ctx.soon.length}</div>
                 <div style="font-size:11px;color:#7a4100;">Sắp đến hạn (${ctx.soonDays}n)</div>
               </td>
             </tr>
           </table>
-          <h4 style="margin:14px 0 4px;font-size:14px;color:#cc291c;">1. Công việc QUÁ HẠN (${ctx.overdue.length})</h4>
-          ${renderTable(ctx.overdue, '#cc291c', 'Không có công việc quá hạn.')}
-          <h4 style="margin:18px 0 4px;font-size:14px;color:#a35600;">2. Công việc GẦN ĐẾN HẠN trong ${ctx.soonDays} ngày (${ctx.soon.length})</h4>
-          ${renderTable(ctx.soon, '#a35600', 'Không có công việc sắp đến hạn trong kỳ này.')}
+          <h4 style="margin:14px 0 4px;font-size:14px;color:#c4314b;">1. Công việc QUÁ HẠN (${ctx.overdue.length})</h4>
+          ${renderTable(ctx.overdue, '#c4314b', 'Không có công việc quá hạn.')}
+          <h4 style="margin:18px 0 4px;font-size:14px;color:#b86200;">2. Công việc GẦN ĐẾN HẠN trong ${ctx.soonDays} ngày (${ctx.soon.length})</h4>
+          ${renderTable(ctx.soon, '#b86200', 'Không có công việc sắp đến hạn trong kỳ này.')}
           <p style="margin:20px 0 0;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:12px;">
             Email được tạo từ SSQ-Track. Vui lòng mở tệp quản lý công việc chung để cập nhật tiến độ.
           </p>
