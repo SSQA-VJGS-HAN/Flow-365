@@ -1226,7 +1226,7 @@
       <div class="duty-next">
         ${who(next.memberId, 48)}
         <div>
-          <span>${until ? `Còn ${until} ngày tới T7` : 'Hôm nay T7'}, ${formatDateVN(first)}</span>
+          <span>${until ? `Còn ${until} ngày tới` : 'Hôm nay'} Thứ 7 - ${formatDateVN(first)}</span>
           <strong>${esc(nameOf(next.memberId))}</strong>
           ${badges(next)}
         </div>
