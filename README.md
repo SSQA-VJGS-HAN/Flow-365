@@ -1,6 +1,6 @@
 # SSQA-Track - Công việc phòng SSQA
 
-Web: https://ssqa-vjgs-han.github.io/SSQ-Track/
+Web: https://ssqa-vjgs-han.github.io/SSQA-Track/
 
 | Muốn sửa | Mở file |
 | --- | --- |
