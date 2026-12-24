@@ -1240,6 +1240,7 @@
   }
 
   function renderEmailView() {
+    document.getElementById('email-send-hint').hidden = true;
     document.getElementById('email-soon-days').value = String(state.emailConfig.soonDays || 7);
     if (!document.getElementById('email-cc').dataset.init) {
       state.emailConfig.cc = withoutRetired(state.emailConfig.cc);
@@ -1283,64 +1284,55 @@
     });
   });
 
-  document.getElementById('btn-email-mailto').addEventListener('click', () => {
-    const ctx = getEmailContext();
-    const plain = buildPlainText(ctx);
-    const clipped = plain.length > 1600 ? plain.slice(0, 1600) + '\n... (Xem đầy đủ bằng nút Sao chép HTML đẹp hoặc tải .eml)' : plain;
+  // Link dài hơn mức này có thể bị Windows hoặc máy chủ từ chối. Khi đó không cắt bớt việc: chép cả email
+  // (có bảng màu) vào bộ nhớ tạm, mở thư đã có người nhận, CC, tiêu đề, và nhắc người dùng dán nội dung.
+  const MAX_MAIL_LINK = 2000;
+  const splitEmails = (text) => String(text || '').split(/[;,]/).map(x => x.trim()).filter(Boolean).map(encodeURIComponent).join(',');
+  function mailLink(ctx, viaWeb, body) {
+    const to = splitEmails(ctx.toMailto);
     const params = [];
-    if (ctx.cc) params.push(`cc=${encodeURIComponent(ctx.cc)}`);
-    params.push(`subject=${encodeURIComponent(ctx.subject)}`);
-    params.push(`body=${encodeURIComponent(clipped)}`);
-    window.location.href = `mailto:${encodeURIComponent(ctx.toMailto)}?${params.join('&')}`;
-    showToast('Đang mở Outlook / ứng dụng Email...', 'success');
-  });
-
-  document.getElementById('btn-email-copy-html').addEventListener('click', async () => {
-    const ctx = getEmailContext();
-    const html = buildOutlookHTML(ctx);
-    const text = buildPlainText(ctx);
+    if (viaWeb && to) params.push(`to=${to}`);
+    if (ctx.cc) params.push(`cc=${splitEmails(ctx.cc)}`);
+    params.push(`subject=${encodeURIComponent(ctx.subject || '')}`);
+    if (body) params.push(`body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`);
+    return `${viaWeb ? 'https://outlook.office.com/mail/deeplink/compose' : `mailto:${to}`}?${params.join('&')}`;
+  }
+  async function copyEmail(ctx) {
     try {
-      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            'text/html': new Blob([html], { type: 'text/html' }),
-            'text/plain': new Blob([text], { type: 'text/plain' })
-          })
-        ]);
-      } else {
-        await navigator.clipboard.writeText(html);
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([buildOutlookHTML(ctx)], { type: 'text/html' }),
+        'text/plain': new Blob([buildPlainText(ctx)], { type: 'text/plain' })
+      })]);
+      return true;
+    } catch (e) { return false; }
+  }
+  async function sendWithOutlook(viaWeb) {
+    const ctx = getEmailContext();
+    const hint = document.getElementById('email-send-hint');
+    let link = mailLink(ctx, viaWeb, buildPlainText(ctx));
+    let message = 'Thư đã có sẵn toàn bộ nội dung.';
+    if (link.length > MAX_MAIL_LINK) {
+      // Chép xong mới mở Outlook, vì khi trang mất tiêu điểm thì trình duyệt không cho chép nữa
+      if (!await copyEmail(ctx)) {
+        hint.textContent = 'Trình duyệt không cho chép nội dung email nên chưa mở Outlook. Hãy cho phép trang này dùng bộ nhớ tạm (clipboard) rồi bấm lại.';
+        hint.hidden = false;
+        return;
       }
-      showToast('Đã sao chép HTML đẹp — Dán thẳng vào Outlook (Ctrl+V)!', 'success');
-    } catch (err) {
-      showToast('Trình duyệt không hỗ trợ copy HTML trực tiếp. Hãy dùng nút Tải file .eml.', 'danger');
+      link = mailLink(ctx, viaWeb, '');
+      message = 'Email dài nên nội dung đã được chép sẵn: bấm vào phần nội dung thư rồi nhấn Ctrl+V.';
     }
-  });
-
-  document.getElementById('btn-email-copy-text').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(buildPlainText(getEmailContext()));
-      showToast('Đã sao chép nội dung văn bản', 'success');
-    } catch (e) { showToast('Không thể sao chép tự động', 'danger'); }
-  });
-
-  document.getElementById('btn-email-download-eml').addEventListener('click', () => {
-    const ctx = getEmailContext();
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${buildOutlookHTML(ctx)}</body></html>`;
-    const b64Subject = `=?UTF-8?B?${btoa(unescape(encodeURIComponent(ctx.subject)))}?=`;
-    const eml = [
-      'X-Unsent: 1',
-      `To: ${ctx.toMailto}`,
-      ctx.cc ? `Cc: ${ctx.cc}` : '',
-      `Subject: ${b64Subject}`,
-      'MIME-Version: 1.0',
-      'Content-Type: text/html; charset=UTF-8',
-      'Content-Transfer-Encoding: 8bit',
-      '',
-      html
-    ].filter(Boolean).join('\r\n');
-    downloadFile(`nhac-viec-thang-${currentMonthKey().replace('/', '-')}.eml`, eml, 'message/rfc822');
-    showToast('Đã tải file .eml — Nhấp đúp để mở sẵn trong Outlook!', 'success');
-  });
+    if (viaWeb) {
+      const win = window.open(link, '_blank');
+      if (win) win.opener = null;
+      else message = 'Trình duyệt đã chặn cửa sổ mới. Hãy cho phép trang này mở cửa sổ (pop-up) rồi bấm lại.';
+    } else {
+      window.location.href = link;
+    }
+    hint.textContent = message;
+    hint.hidden = false;
+  }
+  document.getElementById('btn-email-app').addEventListener('click', () => sendWithOutlook(false));
+  document.getElementById('btn-email-web').addEventListener('click', () => sendWithOutlook(true));
 
   document.getElementById('btn-mark-month-sent').addEventListener('click', () => {
     const ctx = getEmailContext();

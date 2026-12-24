@@ -280,7 +280,7 @@
       <div class="page-head">
         <div>
           <h2>Trung tâm Email Nhắc việc Hàng tháng</h2>
-          <p>Xem trước email HTML chuẩn Outlook, mở sẵn trong Outlook cho từng người, sao chép vào Outlook hoặc tải file .eml.</p>
+          <p>Xem trước email nhắc việc, rồi mở thư soạn sẵn bằng app Outlook hoặc Outlook trên trình duyệt.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm btn-success" id="btn-mark-month-sent">Đánh dấu đã gửi tháng <span id="mark-month-label"></span></button>
@@ -318,11 +318,10 @@
                 <label for="email-intro">Lời mở đầu</label>
                 <textarea id="email-intro" rows="3"></textarea>
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
-                <button class="btn btn-primary" id="btn-email-mailto">Mở Outlook (mailto)</button>
-                <button class="btn" id="btn-email-copy-html">Sao chép HTML đẹp</button>
-                <button class="btn" id="btn-email-download-eml">Tải file .eml</button>
-                <button class="btn" id="btn-email-copy-text">Sao chép văn bản</button>
+              <div class="email-send">
+                <button type="button" class="btn btn-primary" id="btn-email-app">Gửi bằng app Outlook</button>
+                <button type="button" class="btn" id="btn-email-web">Gửi bằng Outlook trên trình duyệt</button>
+                <p id="email-send-hint" role="status" hidden></p>
               </div>
             </div>
           </div>
@@ -403,6 +402,7 @@
             <ul>
               <li>Vành biểu đồ tròn trạng thái dày hơn, dễ di chuột vào hơn.</li>
               <li>Ô CC trong Email nhắc việc không còn điền sẵn email của người đã nghỉ.</li>
+              <li>Gửi email nhắc việc bằng app Outlook hoặc Outlook trên trình duyệt, mỗi cách một nút riêng.</li>
             </ul>
           </div>
           <div class="version" data-version="7">

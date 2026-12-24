@@ -518,6 +518,11 @@ button.sync-pill { cursor: pointer; white-space: nowrap; }
 .donut-seg.on { stroke-width: 36px; }
 .donut-stat-row.on { background: var(--bg-hover); font-weight: 700; }
 
+/* Nút gửi email */
+.email-send { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.email-send .btn { width: 100%; min-height: 40px; justify-content: center; }
+.email-send p { margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
+
 /* Tables */
 .table-wrap { overflow-x: auto; }
 table {
