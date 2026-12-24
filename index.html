@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SSQ-Track | VJGS HAN</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="icon-32.png?v=7" sizes="32x32" />
-  <link rel="icon" href="icon-192.png?v=7" sizes="192x192" />
+  <link rel="icon" href="icon-32.png?v=8" sizes="32x32" />
+  <link rel="icon" href="icon-192.png?v=8" sizes="192x192" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="SSQ-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
-  <meta name="phien-ban" content="7" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <meta name="phien-ban" content="8" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div class="test-banner">
@@ -24,7 +24,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <img class="brand-logo" src="icon-192.png?v=7" alt="" />
+        <img class="brand-logo" src="icon-192.png?v=8" alt="" />
         <div class="brand-text">
           <h1><b class="brand-ssq">SSQ-</b><b class="brand-track">Track</b></h1>
           <span>Security, Safety &amp; Quality Assurance - VJGS HAN</span>
@@ -398,6 +398,12 @@
         <!-- Thêm phiên bản mới lên đầu. data-version phải trùng với số ở dòng "phien-ban" đầu file.
              Ai cũng xem được file này trên GitHub, nên không ghi tên nhân viên hay nội dung công việc. -->
         <div class="card-body version-list">
+          <div class="version" data-version="8">
+            <h4>Phiên bản 8 <span>đang thử</span></h4>
+            <ul>
+              <li>Đổi thứ tự thành viên trong biểu đồ tải công việc ở Dashboard.</li>
+            </ul>
+          </div>
           <div class="version" data-version="7">
             <h4>Phiên bản 7 <span>24/12/2026</span></h4>
             <ul>
@@ -589,8 +595,8 @@
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script src="lib/firebase.js"></script>
-  <script src="config.js?v=7"></script>
-  <script src="du-lieu-mau.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="config.js?v=8"></script>
+  <script src="du-lieu-mau.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

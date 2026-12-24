@@ -336,8 +336,12 @@
       if (part) openTasks(part.dataset.status, 'all');
     });
 
-    // Member workload chart
-    const memberRows = activeMembers().map(m => {
+    // Member workload chart. Riêng biểu đồ này xếp u7 ngay trên u6; các danh sách khác giữ thứ tự gốc
+    const chartMembers = activeMembers();
+    const yIdx = chartMembers.findIndex(m => m.id === 'u7');
+    const hIdx = chartMembers.findIndex(m => m.id === 'u6');
+    if (hIdx >= 0 && yIdx > hIdx) chartMembers.splice(hIdx, 0, ...chartMembers.splice(yIdx, 1));
+    const memberRows = chartMembers.map(m => {
       const list = filtered.filter(t => t.assigneeId === m.id);
       return {
         member: m,
