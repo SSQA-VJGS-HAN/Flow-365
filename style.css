@@ -515,7 +515,7 @@ button.sync-pill { cursor: pointer; white-space: nowrap; }
 .donut-seg, .donut-stat-row { transition: opacity 0.2s, stroke-width 0.2s, background 0.2s; }
 .hovering .donut-seg:not(.on) { opacity: 0.25; }
 .hovering .donut-stat-row:not(.on) { opacity: 0.45; }
-.donut-seg.on { stroke-width: 30px; }
+.donut-seg.on { stroke-width: 36px; }
 .donut-stat-row.on { background: var(--bg-hover); font-weight: 700; }
 
 /* Tables */

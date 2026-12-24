@@ -290,7 +290,7 @@
       { key: 'review', label: 'On hold', color: 'var(--warning)', count: filtered.filter(t => t.status === 'review').length },
       { key: 'todo', label: 'Late', color: 'var(--danger)', count: filtered.filter(t => shownStatus(t) === 'todo').length }
     ];
-    const r = 60;
+    const r = 62;
     const point = (share) => `${80 + r * Math.sin(share * 2 * Math.PI)} ${80 - r * Math.cos(share * 2 * Math.PI)}`;
     let from = 0;
     const segments = total > 0 ? statusSeries.map(s => {
@@ -299,8 +299,8 @@
       from += s.count / total;
       // Một trạng thái chiếm 100% thì cung không được khép kín hẳn, nếu không trình duyệt sẽ không vẽ
       const end = Math.min(from, start + 0.9999);
-      return `<path class="donut-seg" data-status="${s.key}" d="M ${point(start)} A ${r} ${r} 0 ${end - start > 0.5 ? 1 : 0} 1 ${point(end)}" fill="none" stroke="${s.color}" stroke-width="22"/>`;
-    }).join('') : `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="22"/>`;
+      return `<path class="donut-seg" data-status="${s.key}" d="M ${point(start)} A ${r} ${r} 0 ${end - start > 0.5 ? 1 : 0} 1 ${point(end)}" fill="none" stroke="${s.color}" stroke-width="32"/>`;
+    }).join('') : `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="32"/>`;
 
     document.getElementById('status-donut').innerHTML = `
       <div class="donut-layout">
