@@ -2109,6 +2109,45 @@
     });
   }
 
+  // ----- Ai đang online -----
+  // Mỗi người báo 2 phút một lần khi đang nhìn vào web, quá 5 phút không báo thì coi như đã rời đi.
+  // 7 người mở web cả ngày làm việc: khoảng 1.700 lượt ghi và 12.000 lượt đọc, hạn mức miễn phí là 20.000 và 50.000 mỗi ngày.
+  const ONLINE_BEAT = 115000;
+  const ONLINE_GONE = 300000;
+  function onlineMembers() {
+    if (!store || !currentUser || !currentUser.id) return [];
+    // Bản chạy thử không có người khác: thêm hai người giả lập để xem cách hiển thị
+    const others = store.online ? store.online() : store.kind === 'sample' ? activeMembers().filter(m => m.id !== currentUser.id).slice(0, 2).map(m => m.id) : [];
+    return [...new Set([currentUser.id, ...others])].filter(hasMember).map(getMember);
+  }
+  function renderOnline() {
+    const people = onlineMembers();
+    const box = document.getElementById('online-box');
+    box.hidden = !people.length || !(store.online || store.kind === 'sample');
+    if (box.hidden) return;
+    document.getElementById('online-count').textContent = people.length;
+    document.getElementById('btn-online').setAttribute('aria-label', `${people.length} người đang online`);
+    document.getElementById('online-list').innerHTML = `
+      <strong>${people.length} người đang online</strong>
+      ${people.map(m => `<div>${avatarHTML(m, 24)}<span>${esc(m.name)}${m.id === currentUser.id ? ' (bạn)' : ''}</span></div>`).join('')}
+      ${store.kind === 'sample' ? '<small>Bản chạy thử: những người khác là giả lập.</small>' : ''}`;
+  }
+  function onlineTick() {
+    if (store && store.beat && currentUser && hasMember(currentUser.id) && document.visibilityState === 'visible') store.beat(currentUser.id).catch(() => {});
+    renderOnline();
+  }
+  setInterval(onlineTick, 30000);
+  document.addEventListener('visibilitychange', onlineTick);
+  document.getElementById('btn-online').addEventListener('click', () => {
+    const open = document.getElementById('online-box').classList.toggle('open');
+    document.getElementById('btn-online').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#online-box')) return;
+    document.getElementById('online-box').classList.remove('open');
+    document.getElementById('btn-online').setAttribute('aria-expanded', 'false');
+  });
+
   // ----- Cách 2: đăng nhập và lưu trên Firebase (một đường link cho mọi người) -----
   function firebaseStore(user) {
     let docs = null;
@@ -2119,10 +2158,13 @@
       listenError = null;
       ready = new Promise((resolve) => {
         stop = backend.watchChanges((next) => {
-          const first = docs === null;
-          docs = next;
+          const before = docs;
+          docs = new Map([...next].filter(([id]) => !isOnlineDoc(id)));
           resolve();
-          if (!first) refresh();
+          // Báo hiệu online đến đều đặn: chỉ cập nhật số người, không đọc lại dữ liệu công việc
+          const sameDoc = (id, d) => { const old = before.get(id); return old && old.text === d.text && stamp(old) === stamp(d); };
+          if (before && (before.size !== docs.size || ![...docs].every(([id, d]) => sameDoc(id, d)))) refresh();
+          readOnline(new Map([...next].filter(([id]) => isOnlineDoc(id))));
         }, (err) => { listenError = err; stop = null; resolve(); });
       });
     };
@@ -2133,7 +2175,33 @@
       return docs;
     };
     const idOf = (name) => name.replace(/\.json$/, '');
+    const isOnlineDoc = (id) => id.endsWith('_online');
+    const stamp = (d) => d.updatedAt ? d.updatedAt.toMillis() : 0;
+    const seen = new Map();
+    let ahead = 0;
+    function readOnline(next) {
+      next.forEach((d, id) => {
+        const t = stamp(d);
+        // Giờ trên máy có thể sai: lấy độ lệch với giờ máy chủ từ báo hiệu của chính mình
+        if (id === `${user.uid}_online` && t !== seen.get(id)?.t && lastBeat && Date.now() - lastBeat < 10000) ahead = t - Date.now();
+        let memberId = '';
+        try { memberId = JSON.parse(d.text).online || ''; } catch (e) { /* bỏ qua tệp hỏng */ }
+        seen.set(id, { t, memberId });
+      });
+      renderOnline();
+    }
+    let lastBeat = 0;
     return {
+      online: () => [...seen.values()].filter(x => x.memberId && Date.now() + ahead - x.t < ONLINE_GONE).map(x => x.memberId),
+      // Tài liệu online có dạng một tệp thay đổi rỗng, nên phiên bản web cũ đọc được mà không bị ảnh hưởng
+      async beat(memberId) {
+        const mine = seen.get(`${user.uid}_online`);
+        // Tab khác hoặc máy khác của cùng người vừa báo rồi thì thôi
+        if (memberId && mine && mine.memberId === memberId && Date.now() + ahead - mine.t < ONLINE_BEAT) return;
+        if (memberId && Date.now() - lastBeat < 20000) return;
+        lastBeat = Date.now();
+        await backend.writeChange(`${user.uid}_online`, JSON.stringify({ writer: 'online', entries: {}, online: memberId }));
+      },
       kind: 'firebase',
       label: 'Firebase',
       scope: user.uid,
@@ -2293,6 +2361,7 @@
     updateMemberNames();
     populateSelects();
     renderAll();
+    onlineTick();
   }
   // Cập nhật một lần theo yêu cầu 23/12/2026, chạy trên máy của người quản lý: đổi "Mrs" thành "Ms",
   // đánh dấu hai người đã nghỉ. Nếu sau này bỏ tick "Đã nghỉ" thì không đánh dấu lại.
@@ -2489,6 +2558,7 @@
       if (store && store.close) store.close();
       store = null;
       document.getElementById('btn-user').style.display = 'none';
+      renderOnline();
       if (!user) { setSyncStatus('off'); return signInGate(); }
       showLoading();
       try {
@@ -2577,6 +2647,8 @@
     await flush();
     if (isDirty() && !confirm('Còn thay đổi chưa lưu được lên máy chủ. Vẫn đăng xuất?')) return;
     closeModal('member-modal');
+    // Báo đã rời đi để tên biến mất ngay ở máy người khác; mất mạng thì vẫn đăng xuất
+    if (store && store.beat) await Promise.race([store.beat('').catch(() => {}), new Promise(done => setTimeout(done, 1500))]);
     backend.signOut();
   }
   document.querySelectorAll('.btn-sign-out').forEach(btn => btn.addEventListener('click', signOut));
