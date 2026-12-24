@@ -1028,3 +1028,57 @@ button.activity-title:hover { background: var(--bg-subtle); }
   .cloud-near { transform: translate(236px, 122px); }
   .cloud-low { transform: translate(262px, 50px); }
 }
+
+/* Thông báo lịch */
+.schedule-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.duty-note { margin: 0 0 12px; font-size: 12px; color: var(--text-secondary); }
+.duty-next { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 14px; border-radius: var(--radius-md); background: var(--primary-soft); }
+.duty-next span:not(.avatar):not(.badge) { display: block; font-size: 12px; color: var(--text-secondary); }
+.duty-next strong { display: block; font-size: 18px; line-height: 1.35; }
+.duty-row { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.duty-row:last-child { border-bottom: 0; }
+.duty-row.mine .duty-who { font-weight: 700; }
+.duty-row time { color: var(--text-secondary); }
+.duty-who { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 0 210px; min-width: 0; }
+.duty-who > span:not(.avatar) { flex: 1; }
+.duty-row select { width: calc(100% - 30px); min-width: 0; padding-top: 4px; padding-bottom: 4px; font-size: 13px; font-weight: inherit; }
+.rota-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.rota-row .check-row { flex: 1; min-width: 0; }
+.rota-row.off .check-row { color: var(--text-muted); }
+.cal-nav { display: flex; align-items: center; gap: 6px; }
+.cal-nav strong { min-width: 104px; text-align: center; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cal-type, .cal-chip { background: var(--bg-subtle); color: var(--text-secondary); }
+.cal-type { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.study { background: var(--success-soft); color: var(--success); }
+.business { background: var(--info-soft); color: var(--info); }
+.leave { background: var(--warning-soft); color: var(--warning); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
+.cal-head, .cal-day { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.cal-head { padding: 6px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.cal-day { min-height: 84px; padding: 4px; }
+.cal-day[data-day] { cursor: pointer; }
+.cal-day[data-day]:hover { background: var(--bg-hover); }
+.cal-day.weekend, .cal-day.out { background: var(--bg-subtle); }
+.cal-day > b { display: inline-block; min-width: 22px; padding: 1px 4px; border-radius: 999px; text-align: center; font-size: 12px; font-weight: 500; }
+.cal-day.out > b { color: var(--text-muted); opacity: 0.6; }
+.cal-day.today > b { background: var(--primary); color: var(--primary-fg); font-weight: 700; }
+.cal-chip, .cal-duty { display: block; width: 100%; margin-top: 3px; padding: 2px 6px; border: 0; border-radius: 4px; font-size: 11px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-chip { cursor: pointer; }
+.cal-chip i, .cal-duty i { display: none; font-style: normal; }
+.cal-duty { border: 1px solid var(--border-strong); color: var(--text-secondary); }
+#absence-list { margin-top: 14px; }
+.absence-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.absence-row:last-child { border-bottom: 0; }
+.absence-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.absence-row > div > div { font-size: 12px; color: var(--text-secondary); }
+/* Sáu tab phải vừa một hàng trên màn hình laptop */
+@media (min-width: 1025px) and (max-width: 1440px) { .topbar-inner { gap: 10px; } .nav-tabs { gap: 2px; } .nav-tab { padding: 7px 9px; } }
+@media (max-width: 1024px) { .schedule-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  #view-schedule .card-header { flex-wrap: wrap; }
+  .cal-day { min-height: 60px; padding: 2px; }
+  .cal-chip, .cal-duty { padding: 2px 0; text-align: center; }
+  .cal-chip span, .cal-duty span { display: none; }
+  .cal-chip i, .cal-duty i { display: inline; }
+}

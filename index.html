@@ -34,6 +34,7 @@
       <nav class="nav-tabs" role="tablist" aria-label="Điều hướng chính">
         <button class="nav-tab active" data-view="dashboard" role="tab">Dashboard</button>
         <button class="nav-tab" data-view="tasks" role="tab">Công việc</button>
+        <button class="nav-tab" data-view="schedule" role="tab">Thông báo lịch</button>
         <button class="nav-tab" data-view="team" role="tab">Nhân lực</button>
         <button class="nav-tab" data-view="email" role="tab">
           Email nhắc việc
@@ -262,6 +263,44 @@
       <div class="kanban-grid" id="tasks-kanban-wrap" style="display:none;"></div>
     </section>
 
+    <!-- VIEW: THÔNG BÁO LỊCH -->
+    <section class="view" id="view-schedule">
+      <div class="page-head">
+        <div>
+          <h2>Thông báo lịch</h2>
+          <p id="absence-today"></p>
+        </div>
+        <button class="btn btn-primary" id="btn-new-absence">+ Thêm lịch vắng mặt</button>
+      </div>
+      <div class="schedule-layout">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Lịch trực thứ 7</h3>
+            <button class="btn btn-sm" id="btn-edit-rota">Sửa vòng trực</button>
+          </div>
+          <div class="card-body" id="duty-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Lịch vắng mặt tại văn phòng</h3>
+              <div class="cal-legend"><span class="cal-type study">Đi học</span><span class="cal-type business">Đi công tác</span><span class="cal-type leave">Nghỉ phép</span></div>
+            </div>
+            <div class="cal-nav">
+              <button class="btn btn-icon btn-sm" id="cal-prev" aria-label="Tháng trước">‹</button>
+              <strong id="cal-title" class="tabular" aria-live="polite"></strong>
+              <button class="btn btn-icon btn-sm" id="cal-next" aria-label="Tháng sau">›</button>
+              <button class="btn btn-sm" id="cal-today">Tháng này</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="cal-grid" id="cal-grid"></div>
+            <div id="absence-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- VIEW 3: TEAM -->
     <section class="view" id="view-team">
       <div class="page-head">
@@ -402,6 +441,7 @@
             <ul>
               <li>Vành biểu đồ tròn trạng thái dày hơn, dễ di chuột vào hơn.</li>
               <li>Tinh chỉnh thao tác gửi email nhắc việc.</li>
+              <li>Thêm tab Thông báo lịch: lịch trực thứ 7 và lịch vắng mặt theo tháng.</li>
             </ul>
           </div>
           <div class="version" data-version="7">
@@ -586,6 +626,82 @@
           <div style="display:flex;gap:8px;margin-left:auto;">
             <button type="button" class="btn" data-close="member-modal">Hủy</button>
             <button type="submit" class="btn btn-primary">Lưu</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LỊCH VẮNG MẶT -->
+  <div class="modal-backdrop" id="absence-modal" role="dialog" aria-modal="true" aria-labelledby="absence-modal-title">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 id="absence-modal-title">Thêm lịch vắng mặt</h3>
+        <button class="btn btn-icon btn-sm" data-close="absence-modal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="absence-form">
+        <div class="modal-body">
+          <input type="hidden" id="a-id" />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="a-member">Thành viên</label>
+              <select id="a-member" required></select>
+            </div>
+            <div class="form-group">
+              <label for="a-type">Loại</label>
+              <select id="a-type">
+                <option value="study">Đi học</option>
+                <option value="business">Đi công tác</option>
+                <option value="leave">Nghỉ phép</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="a-from">Từ ngày</label>
+              <input type="date" id="a-from" required />
+            </div>
+            <div class="form-group">
+              <label for="a-to">Đến hết ngày</label>
+              <input type="date" id="a-to" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="a-note">Ghi chú (cả phòng đều thấy)</label>
+            <input type="text" id="a-note" maxlength="120" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="btn-delete-absence" hidden>Xóa lịch</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" class="btn" data-close="absence-modal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: VÒNG TRỰC -->
+  <div class="modal-backdrop" id="rota-modal" role="dialog" aria-modal="true" aria-labelledby="rota-modal-title">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 id="rota-modal-title">Sửa vòng trực thứ 7</h3>
+        <button class="btn btn-icon btn-sm" data-close="rota-modal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="rota-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="r-start">Áp dụng từ thứ 7</label>
+            <input type="date" id="r-start" required />
+          </div>
+          <p class="duty-note">Người được chọn đầu tiên trực tuần đó, rồi lần lượt xuống dưới và quay lại từ đầu. Bỏ chọn người không tham gia trực.</p>
+          <div id="rota-list"></div>
+        </div>
+        <div class="modal-footer">
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" class="btn" data-close="rota-modal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu vòng trực</button>
           </div>
         </div>
       </form>

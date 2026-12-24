@@ -420,7 +420,8 @@
   const FIELD_LABELS = {
     title: 'tên việc', description: 'mô tả', notes: 'ghi chú', assigneeId: 'người phụ trách', collaborators: 'người phối hợp',
     status: 'trạng thái', priority: 'mức ưu tiên', startDate: 'ngày bắt đầu', dueDate: 'hạn hoàn thành', completedDate: 'ngày hoàn thành',
-    progress: 'tiến độ', name: 'tên', email: 'email', role: 'vai trò', color: 'màu', inactive: 'trạng thái làm việc'
+    progress: 'tiến độ', name: 'tên', email: 'email', role: 'vai trò', color: 'màu', inactive: 'trạng thái làm việc',
+    memberId: 'người vắng mặt', type: 'loại lịch', fromDate: 'từ ngày', toDate: 'đến ngày', note: 'ghi chú'
   };
   const STATUS_COLORS = { done: 'var(--success)', in_progress: 'var(--primary)', review: 'var(--warning)', todo: 'var(--danger)' };
   let activityLimit = 30;
@@ -445,7 +446,7 @@
     }));
     files.forEach(entries => Object.entries(entries).forEach(([k, e]) => {
       const [col, , field, sub] = k.split(SEP);
-      if (!COLLECTIONS.includes(col)) return;
+      if (col !== 'members' && col !== 'tasks') return;
       const key = itemKey(k);
       if (field === 'title' || field === 'name') names.set(key, names.get(key) || e.v);
       if (e.quiet || !e.t || !e.by || logged.has(`${key}@${e.t}`) || REMOVED_FIELDS.includes(field)) return;
@@ -473,11 +474,17 @@
       if (v === undefined || v === null || v === '') return '<em>trống</em>';
       if (ev.field === 'status') return `<i class="legend-swatch" style="background:${STATUS_COLORS[v] || 'var(--text-muted)'}"></i> <b>${esc(STATUS_LABELS[v] || v)}</b>`;
       if (ev.field === 'priority') return `<b>${esc(PRIORITY_LABELS[v] || v)}</b>`;
-      if (ev.field === 'assigneeId') return `<b>${esc(getMember(v).name)}</b>`;
+      if (ev.field === 'type') return `<b>${esc(ABSENCE_TYPES[v] || v)}</b>`;
+      if (ev.field === 'assigneeId' || ev.field === 'memberId') return `<b>${esc(getMember(v).name)}</b>`;
       if (/Date$/.test(ev.field)) return `<b>${esc(formatDateVN(v))}</b>`;
       if (ev.field === 'progress') return `<b>${esc(v)}%</b>`;
       return `<b>${esc(v)}</b>`;
     };
+    if (ev.key.startsWith('duty' + SEP)) return dutyActivityText(ev);
+    if (ev.key.startsWith('absences' + SEP)) {
+      if (ev.field === '_new') return `đã thêm lịch: ${show(ev.to)}`;
+      if (ev.field === '_del') return `đã xóa lịch: ${show(ev.from)}`;
+    }
     if (ev.field === '_new') return isTask ? 'đã tạo việc này' : 'đã thêm thành viên này';
     if (ev.field === '_del') return isTask ? 'đã xóa việc này' : 'đã xóa thành viên này';
     if (ev.field === 'comments') return `đã thêm ghi chú: ${show(ev.to)}`;
@@ -1135,6 +1142,288 @@
     renderAll();
   });
 
+  // ---------------- THÔNG BÁO LỊCH ----------------
+  // state.absences: { id, memberId, type, fromDate, toDate, note }
+  // state.duty có hai loại mục, không mục nào bị xóa để ghép dữ liệu giữa các máy luôn đúng:
+  //   "r2026-12-26" { date, order: 'mã,mã,...', off }  vòng trực áp dụng từ thứ 7 đó, tuần đầu là người đầu tiên
+  //   "2026-12-26"  { date, memberId }                 đổi riêng một tuần: '' là theo vòng trực, '-' là không có người trực
+  const ABSENCE_TYPES = { study: 'Đi học', business: 'Đi công tác', leave: 'Nghỉ phép' };
+  const DUTY_WEEKS = 8;
+  const NO_DUTY = '-';
+  let calMonth = toYMD(new Date()).slice(0, 7);
+  const hasMember = (id) => state.members.some(m => m.id === id);
+  const nextSaturday = (from = new Date()) => addDays(from, (6 - from.getDay() + 7) % 7);
+  const rangeText = (from, to) => from === to ? formatDateVN(from) : `${formatDateVN(from)} – ${formatDateVN(to)}`;
+
+  // Tên và nội dung của mục lịch trong khung "Hoạt động gần đây"; get(trường) trả về giá trị của mục đó
+  function scheduleName(key, get) {
+    const [col, id] = key.split(SEP);
+    if (col === 'absences') return `Lịch vắng mặt của ${getMember(get('memberId')).name}`;
+    if (col === 'duty') return id.startsWith('r') ? 'Vòng trực thứ 7' : `Trực thứ 7 ngày ${formatDateVN(id)}`;
+    return '';
+  }
+  function scheduleSummary(key, get) {
+    const [col, id] = key.split(SEP);
+    if (col === 'absences') return `${ABSENCE_TYPES[get('type')] || ''} ${rangeText(get('fromDate'), get('toDate'))}`;
+    if (col === 'duty') return id.startsWith('r') ? get('order') : get('memberId');
+    return undefined;
+  }
+  function dutyActivityText(ev) {
+    if (ev.key.split(SEP)[1].startsWith('r')) return `đã đặt vòng trực: <b>${esc(String(ev.to || '').split(',').map(id => getMember(id).name).join(', '))}</b>`;
+    if (ev.to === NO_DUTY) return 'đã đặt tuần này không có người trực';
+    return ev.to ? `đã xếp <b>${esc(getMember(ev.to).name)}</b> trực tuần này` : 'đã đổi về người theo vòng trực';
+  }
+
+  // Khi chưa ai lưu vòng trực: bắt đầu từ thứ 7 26/12/2026 với u3, rồi lần lượt theo danh sách thành viên
+  const canEditDuty = () => Boolean(currentUser) && hasMember(currentUser.id);
+  function defaultRota() {
+    const ids = activeMembers().map(m => m.id);
+    const at = Math.max(0, ids.indexOf('u3'));
+    return ids.length ? { date: '2026-12-26', order: [...ids.slice(at), ...ids.slice(0, at)].join(',') } : undefined;
+  }
+  function dutyRota(date) {
+    const saved = state.duty.filter(d => d.id.startsWith('r') && !d.off && d.order && d.date <= date).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const start = defaultRota();
+    return saved || (start && start.date <= date ? start : undefined);
+  }
+  function dutyOn(date) {
+    const rota = dutyRota(date);
+    let turn = '';
+    if (rota) {
+      const order = rota.order.split(',');
+      const weeks = Math.round((parseYMD(date) - parseYMD(rota.date)) / (7 * 86400000));
+      turn = order[((weeks % order.length) + order.length) % order.length];
+    }
+    const change = state.duty.find(d => d.id === date);
+    const memberId = change && change.memberId ? change.memberId : turn;
+    return { date, turn, memberId, changed: Boolean(change && change.memberId) && change.memberId !== turn };
+  }
+  const absentOn = (date) => state.absences.filter(a => hasMember(a.memberId) && a.fromDate <= date && a.toDate >= date);
+  const canEditAbsence = (a) => isManager() || Boolean(currentUser && currentUser.id && a.memberId === currentUser.id);
+
+  function renderDuty() {
+    const first = nextSaturday();
+    const box = document.getElementById('duty-list');
+    const weeks = Array.from({ length: DUTY_WEEKS }, (_, i) => dutyOn(addDays(parseYMD(first), i * 7)));
+    const nameOf = (id) => id === NO_DUTY ? 'Không có người trực' : id && hasMember(id) ? getMember(id).name : 'Chưa xếp người';
+    const badges = (w) => {
+      const away = absentOn(w.date).find(a => a.memberId === w.memberId);
+      const m = getMember(w.memberId);
+      return (w.changed ? '<span class="badge badge-info">Đã đổi</span>' : '')
+        + (m.inactive ? '<span class="badge badge-danger">Đã nghỉ, cần đổi người</span>' : '')
+        + (away ? `<span class="badge badge-danger">${esc(ABSENCE_TYPES[away.type] || 'Vắng mặt')}, cần đổi người</span>` : '');
+    };
+    const who = (id, size) => hasMember(id) ? avatarHTML(getMember(id), size) : '';
+    const until = daysDiffFromToday(first);
+    const next = weeks[0];
+    const picker = (w) => `
+      <select data-duty-date="${w.date}" aria-label="Người trực ngày ${formatDateVN(w.date)}">
+        <option value="">${esc(nameOf(w.turn))} (vòng trực)</option>
+        ${activeMembers().filter(m => m.id !== w.turn).map(m => `<option value="${esc(m.id)}"${w.changed && w.memberId === m.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}
+        <option value="${NO_DUTY}"${w.memberId === NO_DUTY ? ' selected' : ''}>Không có người trực</option>
+      </select>`;
+    box.innerHTML = `
+      <div class="duty-next">
+        ${who(next.memberId, 48)}
+        <div>
+          <span>${until === 0 ? 'Hôm nay' : until === 1 ? 'Ngày mai' : `Thứ 7 tới, còn ${until} ngày`} · ${formatDateVN(first)}</span>
+          <strong>${esc(nameOf(next.memberId))}</strong>
+          ${badges(next)}
+        </div>
+      </div>
+      ${weeks.map((w, i) => `
+        <div class="duty-row${currentUser && w.memberId === currentUser.id ? ' mine' : ''}">
+          <time class="tabular">${formatDateVN(w.date)}</time>
+          <span class="duty-who">${who(w.memberId, 22)}${canEditDuty() ? picker(w) : `<span>${esc(nameOf(w.memberId))}</span>`}</span>
+          ${i ? badges(w) : ''}
+        </div>`).join('')}`;
+    box.querySelectorAll('[data-duty-date]').forEach(sel => sel.addEventListener('change', () => {
+      const date = sel.dataset.dutyDate;
+      if (!canEditDuty()) return;
+      const item = state.duty.find(d => d.id === date);
+      if (item) item.memberId = sel.value;
+      else if (sel.value) state.duty.push({ id: date, date, memberId: sel.value });
+      saveState();
+      renderSchedule();
+    }));
+  }
+
+  function renderCalendar() {
+    const [y, m] = calMonth.split('-').map(Number);
+    const firstDay = new Date(y, m - 1, 1);
+    const lastDate = toYMD(new Date(y, m, 0));
+    const today = toYMD(new Date());
+    document.getElementById('cal-title').textContent = `Tháng ${m}/${y}`;
+    const lead = (firstDay.getDay() + 6) % 7;
+    const cells = Math.ceil((lead + parseYMD(lastDate).getDate()) / 7) * 7;
+    const chip = (a) => {
+      const mem = getMember(a.memberId);
+      const text = `${mem.name}: ${ABSENCE_TYPES[a.type] || 'Vắng mặt'}, ${rangeText(a.fromDate, a.toDate)}${a.note ? `. ${a.note}` : ''}`;
+      return `<button type="button" class="cal-chip ${esc(a.type)}" data-absence="${esc(a.id)}" title="${esc(text)}" aria-label="${esc(text)}"><span>${esc(mem.name)}</span><i>${esc(initials(mem.name))}</i></button>`;
+    };
+    document.getElementById('cal-grid').innerHTML = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(d => `<div class="cal-head">${d}</div>`).join('')
+      + Array.from({ length: cells }, (_, i) => {
+        const date = addDays(firstDay, i - lead);
+        const inMonth = date.slice(0, 7) === calMonth;
+        const duty = inMonth && i % 7 === 5 ? dutyOn(date) : null;
+        const dutyMember = duty && hasMember(duty.memberId) ? getMember(duty.memberId) : null;
+        return `<div class="cal-day${inMonth ? '' : ' out'}${date === today ? ' today' : ''}${i % 7 > 4 ? ' weekend' : ''}"${inMonth ? ` data-day="${date}"` : ''}>
+          <b class="tabular">${Number(date.slice(8))}</b>
+          ${dutyMember ? `<div class="cal-duty" title="${esc(`Trực thứ 7: ${dutyMember.name}`)}"><span>Trực: ${esc(dutyMember.name)}</span><i>${esc(initials(dutyMember.name))}</i></div>` : ''}
+          ${inMonth ? absentOn(date).map(chip).join('') : ''}
+        </div>`;
+      }).join('');
+
+    const away = absentOn(today);
+    document.getElementById('absence-today').textContent = away.length
+      ? `Hôm nay vắng: ${away.map(a => `${getMember(a.memberId).name} (${(ABSENCE_TYPES[a.type] || 'vắng mặt').toLowerCase()})`).join(', ')}`
+      : 'Hôm nay không có ai vắng mặt';
+    const list = state.absences.filter(a => hasMember(a.memberId) && a.fromDate <= lastDate && a.toDate >= `${calMonth}-01`)
+      .sort((a, b) => a.fromDate.localeCompare(b.fromDate) || a.toDate.localeCompare(b.toDate));
+    document.getElementById('absence-list').innerHTML = list.length ? list.map(a => `
+      <div class="absence-row">
+        ${avatarHTML(getMember(a.memberId), 26)}
+        <div>
+          <strong>${esc(getMember(a.memberId).name)}</strong> <span class="cal-type ${esc(a.type)}">${esc(ABSENCE_TYPES[a.type] || 'Vắng mặt')}</span>
+          <div class="tabular">${rangeText(a.fromDate, a.toDate)}${a.note ? ` · ${esc(a.note)}` : ''}</div>
+        </div>
+        ${canEditAbsence(a) ? `<button type="button" class="btn btn-sm" data-absence="${esc(a.id)}">Sửa</button>` : ''}
+      </div>`).join('') : '<div class="empty">Tháng này chưa có lịch vắng mặt.</div>';
+
+    document.querySelectorAll('#view-schedule [data-absence]').forEach(btn => btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const a = state.absences.find(x => x.id === btn.dataset.absence);
+      if (a && canEditAbsence(a)) openAbsenceModal(a);
+      else if (a) showToast(btn.title);
+    }));
+    document.querySelectorAll('#cal-grid [data-day]').forEach(cell => cell.addEventListener('click', () => openAbsenceModal(null, cell.dataset.day)));
+  }
+
+  function renderSchedule() {
+    document.getElementById('btn-edit-rota').hidden = !canEditDuty();
+    document.getElementById('btn-new-absence').hidden = !(currentUser && hasMember(currentUser.id));
+    renderDuty();
+    renderCalendar();
+  }
+
+  function moveMonth(step) {
+    const [y, m] = calMonth.split('-').map(Number);
+    calMonth = step ? toYMD(new Date(y, m - 1 + step, 1)).slice(0, 7) : toYMD(new Date()).slice(0, 7);
+    renderCalendar();
+  }
+  document.getElementById('cal-prev').addEventListener('click', () => moveMonth(-1));
+  document.getElementById('cal-next').addEventListener('click', () => moveMonth(1));
+  document.getElementById('cal-today').addEventListener('click', () => moveMonth(0));
+
+  // Mỗi người ghi lịch của mình, người quản lý ghi được cho mọi người
+  function openAbsenceModal(a = null, day = toYMD(new Date())) {
+    if (!a && !(currentUser && hasMember(currentUser.id))) return;
+    const people = isManager() ? state.members.filter(m => !m.inactive || (a && a.memberId === m.id)) : [getMember(a ? a.memberId : currentUser.id)];
+    document.getElementById('absence-modal-title').textContent = a ? 'Sửa lịch vắng mặt' : 'Thêm lịch vắng mặt';
+    document.getElementById('a-id').value = a ? a.id : '';
+    document.getElementById('a-member').innerHTML = people.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    document.getElementById('a-member').value = a ? a.memberId : currentUser.id;
+    document.getElementById('a-member').disabled = !isManager();
+    document.getElementById('a-type').value = a ? a.type : 'leave';
+    document.getElementById('a-from').value = a ? a.fromDate : day;
+    document.getElementById('a-to').value = a ? a.toDate : day;
+    document.getElementById('a-to').min = document.getElementById('a-from').value;
+    document.getElementById('a-note').value = a ? (a.note || '') : '';
+    document.getElementById('btn-delete-absence').hidden = !a;
+    openModal('absence-modal');
+  }
+  document.getElementById('btn-new-absence').addEventListener('click', () => openAbsenceModal());
+  document.getElementById('a-from').addEventListener('change', (e) => {
+    const to = document.getElementById('a-to');
+    to.min = e.target.value;
+    if (to.value < e.target.value) to.value = e.target.value;
+  });
+  document.getElementById('absence-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = (id) => document.getElementById(id).value;
+    const payload = { memberId: val('a-member'), type: val('a-type'), fromDate: val('a-from'), toDate: val('a-to'), note: val('a-note').trim() };
+    if (payload.toDate < payload.fromDate) return showToast('Ngày kết thúc phải từ ngày bắt đầu trở đi.', 'danger');
+    const old = val('a-id') && state.absences.find(x => x.id === val('a-id'));
+    if (val('a-id') && !old) { closeModal('absence-modal'); renderSchedule(); return showToast('Lịch này vừa được người khác xóa.', 'danger'); }
+    if (!canEditAbsence(old || payload)) return;
+    if (old) Object.assign(old, payload);
+    else state.absences.push({ id: `a${Date.now()}${randomId(4)}`, ...payload });
+    saveState();
+    calMonth = payload.fromDate.slice(0, 7);
+    closeModal('absence-modal');
+    renderSchedule();
+    const clash = [];
+    for (let d = nextSaturday(parseYMD(payload.fromDate)); d <= payload.toDate; d = addDays(parseYMD(d), 7)) {
+      if (dutyOn(d).memberId === payload.memberId) clash.push(formatDateVN(d));
+    }
+    showToast(clash.length ? `Đã lưu. Trùng lịch trực thứ 7 ngày ${clash.join(', ')}, cần đổi người trực.` : 'Đã lưu lịch vắng mặt', clash.length ? 'danger' : 'success');
+  });
+  document.getElementById('btn-delete-absence').addEventListener('click', () => {
+    const a = state.absences.find(x => x.id === document.getElementById('a-id').value);
+    if (a && !canEditAbsence(a)) return;
+    if (!confirm('Xóa lịch vắng mặt này?')) return;
+    state.absences = state.absences.filter(x => x !== a);
+    saveState();
+    closeModal('absence-modal');
+    renderSchedule();
+  });
+
+  // Sửa vòng trực: người đầu danh sách trực thứ 7 bắt đầu, các tuần trước đó giữ như cũ
+  let rotaDraft = [];
+  function renderRotaDraft() {
+    document.getElementById('rota-list').innerHTML = rotaDraft.map((r, i) => `
+      <div class="rota-row${r.on ? '' : ' off'}">
+        <label class="check-row"><input type="checkbox" data-rota-on="${i}"${r.on ? ' checked' : ''} /> ${avatarHTML(getMember(r.id), 24)} ${esc(getMember(r.id).name)}</label>
+        <button type="button" class="btn btn-icon btn-sm" data-rota-move="${i}" data-step="-1" aria-label="Đưa ${esc(getMember(r.id).name)} lên"${i ? '' : ' disabled'}>↑</button>
+        <button type="button" class="btn btn-icon btn-sm" data-rota-move="${i}" data-step="1" aria-label="Đưa ${esc(getMember(r.id).name)} xuống"${i < rotaDraft.length - 1 ? '' : ' disabled'}>↓</button>
+      </div>`).join('');
+  }
+  document.getElementById('rota-list').addEventListener('change', (e) => {
+    rotaDraft[Number(e.target.dataset.rotaOn)].on = e.target.checked;
+    renderRotaDraft();
+  });
+  document.getElementById('rota-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-rota-move]');
+    if (!btn) return;
+    const i = Number(btn.dataset.rotaMove);
+    const j = i + Number(btn.dataset.step);
+    [rotaDraft[i], rotaDraft[j]] = [rotaDraft[j], rotaDraft[i]];
+    renderRotaDraft();
+  });
+  document.getElementById('btn-edit-rota').addEventListener('click', () => {
+    if (!canEditDuty()) return;
+    const start = nextSaturday();
+    const rota = dutyRota(start);
+    const active = activeMembers().map(m => m.id);
+    let order = active;
+    if (rota) {
+      // Xoay để người tới lượt đứng đầu: lưu lại mà không sửa gì thì lịch không đổi
+      const ids = rota.order.split(',');
+      const at = ids.indexOf(dutyOn(start).turn);
+      order = [...ids.slice(at), ...ids.slice(0, at)].filter(id => active.includes(id));
+    }
+    rotaDraft = [...order.map(id => ({ id, on: true })), ...active.filter(id => !order.includes(id)).map(id => ({ id, on: false }))];
+    document.getElementById('r-start').value = start;
+    renderRotaDraft();
+    openModal('rota-modal');
+  });
+  document.getElementById('rota-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!canEditDuty()) return;
+    const date = document.getElementById('r-start').value;
+    if (!parseYMD(date) || parseYMD(date).getDay() !== 6) return showToast('Ngày bắt đầu phải là thứ 7.', 'danger');
+    const order = rotaDraft.filter(r => r.on).map(r => r.id).join(',');
+    if (!order) return showToast('Chọn ít nhất một người trực.', 'danger');
+    state.duty.forEach(d => { if (d.id.startsWith('r') && d.date > date && !d.off) d.off = true; });
+    const same = state.duty.find(d => d.id === `r${date}`);
+    if (same) Object.assign(same, { order, off: false });
+    else state.duty.push({ id: `r${date}`, date, order, off: false });
+    saveState();
+    closeModal('rota-modal');
+    renderSchedule();
+    showToast('Đã lưu vòng trực', 'success');
+  });
+
   // ---------------- EMAIL REMINDER CENTER ----------------
   function getEmailContext() {
     const target = document.getElementById('email-target').value || 'all';
@@ -1369,7 +1658,7 @@
   const EMAIL_KEY = 'ssqa_email';
   const MAIL_CFG_KEY = 'ssqa_email_config';
   const SEP = '|';
-  const COLLECTIONS = ['members', 'tasks'];
+  const COLLECTIONS = ['members', 'tasks', 'absences', 'duty'];
   // Trường đã bỏ nhưng còn trong dữ liệu gốc hoặc tệp thay đổi cũ: không đọc vào nữa
   const REMOVED_FIELDS = ['aspectId'];
 
@@ -1394,7 +1683,7 @@
   let installPrompt = null;
 
   function emptyState() {
-    return { members: [], tasks: [], reminderHistory: [], emailConfig: { soonDays: 7 } };
+    return { members: [], tasks: [], absences: [], duty: [], reminderHistory: [], emailConfig: { soonDays: 7 } };
   }
   function readLocal(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
@@ -1437,7 +1726,7 @@
     changeFiles.forEach(f => apply(f.data));
     apply(own);
 
-    const items = { members: new Map(), tasks: new Map() };
+    const items = Object.fromEntries(COLLECTIONS.map(col => [col, new Map()]));
     const history = [];
     lastEdit = new Map();
     cells.forEach((cell, key) => {
@@ -1462,6 +1751,8 @@
     return {
       members: collect('members', 'name'),
       tasks: collect('tasks', 'title'),
+      absences: collect('absences', 'memberId'),
+      duty: collect('duty', 'date'),
       reminderHistory: history.sort(byTime).map(h => ({ ...h.item })),
       emailConfig: { soonDays: 7, ...(base.emailConfig || {}), ...(readLocal(MAIL_CFG_KEY) || {}) }
     };
@@ -1485,10 +1776,11 @@
     const itemKey = (k) => k.split(SEP).slice(0, 2).join(SEP);
     const before = new Set([...lastFlat.keys()].map(itemKey));
     const after = new Set([...now.keys()].map(itemKey));
-    const nameOf = (flat, key) => flat.get(key + SEP + 'title') || flat.get(key + SEP + 'name') || '';
+    const getOf = (flat, key) => (field) => flat.get(key + SEP + field);
+    const nameOf = (flat, key) => flat.get(key + SEP + 'title') || flat.get(key + SEP + 'name') || scheduleName(key, getOf(flat, key));
     const isItem = (key) => COLLECTIONS.includes(key.split(SEP)[0]);
-    after.forEach(key => { if (isItem(key) && !before.has(key)) add({ key, field: '_new', name: nameOf(now, key) }); });
-    before.forEach(key => { if (isItem(key) && !after.has(key)) add({ key, field: '_del', name: nameOf(lastFlat, key) }); });
+    after.forEach(key => { if (isItem(key) && !before.has(key)) add({ key, field: '_new', name: nameOf(now, key), to: scheduleSummary(key, getOf(now, key)) }); });
+    before.forEach(key => { if (isItem(key) && !after.has(key)) add({ key, field: '_del', name: nameOf(lastFlat, key), from: scheduleSummary(key, getOf(lastFlat, key)) }); });
     now.forEach((v, k) => {
       const key = itemKey(k);
       const [, , field] = k.split(SEP);
@@ -1497,6 +1789,8 @@
       // Tiến độ và ngày hoàn thành tự đổi theo trạng thái thì không ghi thành dòng riêng
       const statusKey = key + SEP + 'status';
       if ((field === 'progress' || field === 'completedDate') && now.get(statusKey) !== lastFlat.get(statusKey)) return;
+      if (key.startsWith('duty' + SEP) && field !== 'order' && field !== 'memberId') return;
+      if (/^(absences|duty)/.test(key)) { add({ key, field, name: nameOf(now, key), from: shortText(lastFlat.get(k)), to: shortText(v) }); return; }
       if (field === 'avatar') { add({ key, field, to: v ? 1 : '' }); return; }
       add({ key, field, from: shortText(lastFlat.get(k)), to: shortText(v) });
     });
@@ -2228,6 +2522,7 @@
     updateAlertsAndBanner();
     if (currentView === 'dashboard') renderDashboard();
     if (currentView === 'tasks') renderTasks();
+    if (currentView === 'schedule') renderSchedule();
     if (currentView === 'team') renderTeam();
     if (currentView === 'email') renderEmailView();
     if (currentView === 'sync') renderSyncView();
