@@ -270,7 +270,7 @@
           <h2>Thông báo lịch</h2>
           <p id="absence-today"></p>
         </div>
-        <button class="btn btn-primary" id="btn-new-absence">+ Thêm lịch vắng mặt</button>
+        <button class="btn btn-primary" id="btn-new-absence">+ Thêm lịch</button>
       </div>
       <div class="schedule-layout">
         <div class="card">
@@ -283,8 +283,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3 class="card-title">Lịch vắng mặt tại văn phòng</h3>
-              <div class="cal-legend"><span class="cal-type study">Đi học</span><span class="cal-type business">Đi công tác</span><span class="cal-type leave">Nghỉ phép</span></div>
+              <h3 class="card-title">Lịch vắng mặt và lịch trực Lễ Tết</h3>
+              <div class="cal-legend"><span class="cal-type study">Đi học</span><span class="cal-type business">Đi công tác</span><span class="cal-type leave">Nghỉ phép</span><span class="cal-type shift">Lịch trực Lễ Tết</span></div>
             </div>
             <div class="cal-nav">
               <button class="btn btn-icon btn-sm" id="cal-prev" aria-label="Tháng trước">‹</button>
@@ -442,7 +442,7 @@
               <li>Đổi tên web thành SSQA-Track, dùng logo chữ mới.</li>
               <li>Vành biểu đồ tròn trạng thái dày hơn, dễ di chuột vào hơn.</li>
               <li>Tinh chỉnh thao tác gửi email nhắc việc.</li>
-              <li>Thêm tab Thông báo lịch: lịch trực thứ 7 và lịch vắng mặt theo tháng.</li>
+              <li>Thêm tab Thông báo lịch: lịch trực thứ 7, lịch trực Lễ Tết và lịch vắng mặt theo tháng.</li>
             </ul>
           </div>
           <div class="version" data-version="7">
@@ -637,7 +637,7 @@
   <div class="modal-backdrop" id="absence-modal" role="dialog" aria-modal="true" aria-labelledby="absence-modal-title">
     <div class="modal" style="max-width:460px;">
       <div class="modal-header">
-        <h3 id="absence-modal-title">Thêm lịch vắng mặt</h3>
+        <h3 id="absence-modal-title">Thêm lịch</h3>
         <button class="btn btn-icon btn-sm" data-close="absence-modal" aria-label="Đóng">✕</button>
       </div>
       <form id="absence-form">
@@ -645,16 +645,21 @@
           <input type="hidden" id="a-id" />
           <div class="form-row">
             <div class="form-group">
-              <label for="a-member">Thành viên</label>
-              <select id="a-member" required></select>
-            </div>
-            <div class="form-group">
               <label for="a-type">Loại</label>
               <select id="a-type">
                 <option value="study">Đi học</option>
                 <option value="business">Đi công tác</option>
                 <option value="leave">Nghỉ phép</option>
+                <option value="shift">Lịch trực Lễ Tết</option>
               </select>
+            </div>
+            <div class="form-group" id="a-member-group">
+              <label for="a-member">Thành viên</label>
+              <select id="a-member" required></select>
+            </div>
+            <div class="form-group" id="a-title-group" hidden>
+              <label for="a-title">Tên lịch trực *</label>
+              <input type="text" id="a-title" maxlength="60" placeholder="VD: Trực Tết" />
             </div>
           </div>
           <div class="form-row">
@@ -667,7 +672,11 @@
               <input type="date" id="a-to" required />
             </div>
           </div>
-          <div class="form-group">
+          <div class="form-group" id="a-people-group" role="group" aria-labelledby="a-people-label" hidden>
+            <label id="a-people-label">Người trực *</label>
+            <div id="a-people"></div>
+          </div>
+          <div class="form-group" id="a-note-group">
             <label for="a-note">Ghi chú (cả phòng đều thấy)</label>
             <input type="text" id="a-note" maxlength="120" />
           </div>

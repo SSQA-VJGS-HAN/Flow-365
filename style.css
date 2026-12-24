@@ -1065,7 +1065,7 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .schedule-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .duty-note { margin: 0 0 12px; font-size: 12px; color: var(--text-secondary); }
 .duty-next { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 14px; border-radius: var(--radius-md); background: var(--primary-soft); }
-.duty-next span:not(.avatar):not(.badge) { display: block; font-size: 12px; color: var(--text-secondary); }
+.duty-next span:not(.avatar):not(.badge):not(.cal-type) { display: block; font-size: 12px; color: var(--text-secondary); }
 .duty-next strong { display: block; font-size: 18px; line-height: 1.35; }
 .duty-row { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 13px; }
 .duty-row:last-child { border-bottom: 0; }
@@ -1087,6 +1087,9 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .study { background: var(--success-soft); color: var(--success); }
 .business { background: var(--info-soft); color: var(--info); }
 .leave { background: var(--warning-soft); color: var(--warning); }
+.shift { background: #f0e8fd; color: #6b2fb8; }
+html.dark .shift { background: rgba(167, 120, 245, 0.2); color: #c9a9fb; }
+#a-people .check-row { padding: 4px 0; font-size: 13px; font-weight: 400; color: var(--text); }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); }
 .cal-head, .cal-day { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .cal-head { padding: 6px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); }
