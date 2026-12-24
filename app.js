@@ -424,6 +424,9 @@
   };
   const STATUS_COLORS = { done: 'var(--success)', in_progress: 'var(--primary)', review: 'var(--warning)', todo: 'var(--danger)' };
   let activityLimit = 30;
+  // Chỉ hiện 60 ngày gần nhất; nhật ký cũ hơn vẫn được lưu và mở bằng nút ở cuối danh sách
+  const ACTIVITY_DAYS = 60;
+  let showOldActivity = false;
 
   // Gom nhật ký của mọi người. Thay đổi từ trước khi có nhật ký chỉ biết giá trị mới, không biết giá trị cũ.
   function collectActivity() {
@@ -488,7 +491,9 @@
   }
 
   function renderActivity() {
-    const all = collectActivity();
+    const saved = collectActivity();
+    const recentFrom = Date.now() - ACTIVITY_DAYS * 86400000;
+    const all = showOldActivity ? saved : saved.filter(ev => ev.t >= recentFrom);
     const today = toYMD(new Date());
     const yesterday = toYMD(new Date(Date.now() - 86400000));
     const days = new Map();
@@ -522,14 +527,16 @@
         ${evs.map(line).join('')}
       </div>`;
     };
+    const older = saved.length > all.length ? `<button class="btn btn-sm" id="activity-older">Xem cũ hơn ${ACTIVITY_DAYS} ngày</button>` : '';
     document.getElementById('activity-list').innerHTML = all.length
       ? [...days].map(([day, groups]) => `
           <h4 class="activity-day">${day === today ? 'Hôm nay' : day === yesterday ? 'Hôm qua' : formatDateVN(day)}</h4>
           ${[...groups.values()].map(group).join('')}`).join('')
-        + (all.length > activityLimit ? `<button class="btn btn-sm" id="activity-more">Xem thêm</button>` : '')
-      : '<div class="empty">Chưa có thay đổi nào.</div>';
+        + (all.length > activityLimit ? `<button class="btn btn-sm" id="activity-more">Xem thêm</button>` : older)
+      : `<div class="empty">${older ? `Không có thay đổi nào trong ${ACTIVITY_DAYS} ngày gần đây.` : 'Chưa có thay đổi nào.'}</div>${older}`;
     document.querySelectorAll('[data-activity-task]').forEach(btn => btn.addEventListener('click', () => openTaskModal(btn.dataset.activityTask)));
     document.getElementById('activity-more')?.addEventListener('click', () => { activityLimit += 30; renderActivity(); });
+    document.getElementById('activity-older')?.addEventListener('click', () => { showOldActivity = true; activityLimit += 30; renderActivity(); });
   }
 
   // ----- Thẻ "Việc hoàn thành trong tháng" -----
@@ -1467,8 +1474,11 @@
   }
 
   // Nhật ký nằm chung tệp thay đổi của từng trình duyệt với mã "log|...", nên không cần thêm quyền trên máy chủ
-  const LOG_MAX = 300;
-  const LOG_DAYS = 60;
+  // Giữ 1 năm. Firestore chỉ nhận 1 MiB mỗi tài liệu, nên tệp quá lớn thì bỏ dòng nhật ký cũ nhất để luôn lưu được công việc.
+  const LOG_DAYS = 365;
+  const FILE_MAX_BYTES = 700000;
+  // Tệp dài hơn mức này thì lần mở web sau ghi sang tệp mới; tệp cũ vẫn được đọc và không bị xóa
+  const FILE_ROTATE_CHARS = 150000;
   const shortText = (v) => typeof v === 'string' && v.length > 160 ? `${v.slice(0, 160)}…` : v;
   function logChanges(now, t, by) {
     const add = (v) => { own.entries[['log', `${t}${randomId(5)}`].join(SEP)] = { v: { u: currentUser ? currentUser.id : '', ...v }, t, by }; };
@@ -1492,9 +1502,15 @@
     });
   }
   function pruneLog(entries) {
-    const logs = Object.keys(entries).filter(k => k.startsWith('log' + SEP)).sort((a, b) => entries[b].t - entries[a].t);
+    const logs = Object.keys(entries).filter(k => k.startsWith('log' + SEP)).sort((a, b) => entries[a].t - entries[b].t);
+    const bytes = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
     const oldest = Date.now() - LOG_DAYS * 86400000;
-    logs.forEach((k, i) => { if (i >= LOG_MAX || entries[k].t < oldest) delete entries[k]; });
+    let size = bytes(entries);
+    for (const k of logs) {
+      if (entries[k].t >= oldest && size <= FILE_MAX_BYTES) break;
+      size -= bytes(k) + bytes(entries[k]) + 2;
+      delete entries[k];
+    }
   }
 
   // quiet: web tự chỉnh dữ liệu, không phải thao tác của người dùng, nên không ghi nhật ký
@@ -1832,7 +1848,7 @@
     changeFiles = new Map();
     let saved = readLocal(ownKey());
     // Firestore giới hạn 1 MB mỗi tài liệu: phần đã đầy thì giữ nguyên trên máy chủ và mở phần mới
-    if (saved && !saved.dirty && JSON.stringify(saved.entries).length > 300000) saved = null;
+    if (saved && !saved.dirty && JSON.stringify(saved.entries).length > FILE_ROTATE_CHARS) saved = null;
     const writer = saved ? saved.writer : randomId(8);
     own = { writer, file: store.fileName ? store.fileName(writer) : `${writer}.json`, entries: saved ? saved.entries : {} };
     editSeq = saved && saved.dirty ? 1 : 0;
