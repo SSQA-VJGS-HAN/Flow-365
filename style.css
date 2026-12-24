@@ -1092,9 +1092,12 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .cal-head { padding: 6px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .cal-day { min-height: 84px; padding: 4px; }
 .cal-day[data-day] { cursor: pointer; }
-.cal-day[data-day]:hover { background: var(--bg-hover); }
-.cal-day.weekend, .cal-day.out { background: var(--bg-subtle); }
+.cal-day.weekend { background: var(--bg-subtle); }
+/* Ngày thuộc tháng trước hoặc tháng sau: nhạt hơn ngày nghỉ */
+.cal-day.out { background: color-mix(in srgb, var(--bg-subtle) 35%, var(--bg-elevated)); }
+.cal-day.out .cal-chip, .cal-day.out .cal-duty { opacity: 0.75; }
 .cal-day > b { display: inline-block; min-width: 22px; padding: 1px 4px; border-radius: 999px; text-align: center; font-size: 12px; font-weight: 500; }
+.cal-day[data-day]:hover { background: var(--bg-hover); }
 .cal-day.out > b { color: var(--text-muted); opacity: 0.6; }
 .cal-day.today > b { background: var(--primary); color: var(--primary-fg); font-weight: 700; }
 .cal-chip, .cal-duty { display: block; width: 100%; margin-top: 3px; padding: 2px 6px; border: 0; border-radius: 4px; font-size: 11px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

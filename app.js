@@ -1289,14 +1289,14 @@
       + Array.from({ length: cells }, (_, i) => {
         const date = addDays(firstDay, i - lead);
         const inMonth = date.slice(0, 7) === calMonth;
-        const duty = inMonth && i % 7 === 5 ? dutyOn(date) : null;
+        const duty = i % 7 === 5 ? dutyOn(date) : null;
         const holiday = duty && duty.holiday ? `Nghỉ${duty.note ? `: ${duty.note}` : ''}` : '';
         const dutyMember = duty && hasMember(duty.memberId) ? getMember(duty.memberId) : null;
-        return `<div class="cal-day${inMonth ? '' : ' out'}${date === today ? ' today' : ''}${i % 7 > 4 ? ' weekend' : ''}"${inMonth ? ` data-day="${date}"` : ''}>
+        return `<div class="cal-day${inMonth ? '' : ' out'}${date === today ? ' today' : ''}${i % 7 > 4 ? ' weekend' : ''}" data-day="${date}">
           <b class="tabular">${Number(date.slice(8))}</b>
           ${holiday ? `<div class="cal-duty" title="${esc(holiday)}"><span>${esc(holiday)}</span><i>Nghỉ</i></div>` : ''}
           ${dutyMember ? `<div class="cal-duty" title="${esc(`Trực thứ 7: ${dutyMember.name}`)}"><span>Trực: ${esc(dutyMember.name)}</span><i>${esc(initials(dutyMember.name))}</i></div>` : ''}
-          ${inMonth ? absentOn(date).map(chip).join('') : ''}
+          ${absentOn(date).map(chip).join('')}
         </div>`;
       }).join('');
 
