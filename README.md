@@ -1,4 +1,4 @@
-# SSQ-Track - Công việc phòng SSQA
+# SSQA-Track - Công việc phòng SSQA
 
 Web: https://ssqa-vjgs-han.github.io/SSQ-Track/
 

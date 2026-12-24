@@ -116,6 +116,12 @@ html.dark .brand-track { color: #7aa7e8; }
   font-size: 25px;
   line-height: 1.1;
 }
+/* Tên app dạng logo: một file cho nền sáng, một file cho nền tối */
+.brand-name { display: block; width: auto; height: 42px; }
+.gate-brand .brand-name { width: auto; height: 68px; }
+.brand { padding: 5px 0; }
+.brand-name.dark, html.dark .brand-name:not(.dark) { display: none; }
+html.dark .brand-name.dark { display: block; }
 .brand-text span {
   display: block;
   font-size: 12px;
@@ -921,7 +927,7 @@ tbody tr:last-child td { border-bottom: none; }
   .chart-row { grid-template-columns: 110px 1fr 48px; gap: 8px; }
   .form-row { grid-template-columns: 1fr; }
   .brand-text > span { display: none; }
-  .brand-text h1 { font-size: 20px; }
+  .brand-name { height: 38px; }
   .brand-logo { width: 34px; height: 34px; }
   .btn-label-hide-sm { display: none; }
 }
