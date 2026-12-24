@@ -1218,7 +1218,7 @@
     const next = weeks[0];
     const picker = (w) => `
       <select data-duty-date="${w.date}" aria-label="Người trực ngày ${formatDateVN(w.date)}">
-        <option value="">${esc(nameOf(w.turn))} (vòng trực)</option>
+        <option value="">${esc(nameOf(w.turn))}</option>
         ${activeMembers().filter(m => m.id !== w.turn).map(m => `<option value="${esc(m.id)}"${w.changed && w.memberId === m.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}
         <option value="${NO_DUTY}"${w.memberId === NO_DUTY ? ' selected' : ''}>Không có người trực</option>
       </select>`;
@@ -1226,7 +1226,7 @@
       <div class="duty-next">
         ${who(next.memberId, 48)}
         <div>
-          <span>${until === 0 ? 'Hôm nay' : until === 1 ? 'Ngày mai' : `Thứ 7 tới, còn ${until} ngày`} · ${formatDateVN(first)}</span>
+          <span>${until ? `Còn ${until} ngày tới T7` : 'Hôm nay T7'}, ${formatDateVN(first)}</span>
           <strong>${esc(nameOf(next.memberId))}</strong>
           ${badges(next)}
         </div>
