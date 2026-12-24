@@ -1146,10 +1146,12 @@
   // state.absences: { id, memberId, type, fromDate, toDate, note }
   // state.duty có hai loại mục, không mục nào bị xóa để ghép dữ liệu giữa các máy luôn đúng:
   //   "r2026-12-26" { date, order: 'mã,mã,...', off }  vòng trực áp dụng từ thứ 7 đó, tuần đầu là người đầu tiên
-  //   "2026-12-26"  { date, memberId }                 đổi riêng một tuần: '' là theo vòng trực, '-' là không có người trực
+  //   "2026-12-26"  { date, memberId, note }           đổi riêng một tuần: '' là theo vòng trực, '-' là không có người trực
+  //                 (người tới lượt mất lượt), '*' là ngày nghỉ (không tính lượt, mọi người lùi một tuần), note là tên ngày nghỉ
   const ABSENCE_TYPES = { study: 'Đi học', business: 'Đi công tác', leave: 'Nghỉ phép' };
   const DUTY_WEEKS = 8;
   const NO_DUTY = '-';
+  const HOLIDAY = '*';
   let calMonth = toYMD(new Date()).slice(0, 7);
   const hasMember = (id) => state.members.some(m => m.id === id);
   const nextSaturday = (from = new Date()) => addDays(from, (6 - from.getDay() + 7) % 7);
@@ -1169,6 +1171,8 @@
     return undefined;
   }
   function dutyActivityText(ev) {
+    if (ev.field === 'note') return ev.to ? `đã ghi chú ngày nghỉ: <b>${esc(ev.to)}</b>` : 'đã xóa ghi chú ngày nghỉ';
+    if (ev.to === HOLIDAY) return 'đã đặt là ngày nghỉ, lượt trực lùi một tuần';
     if (ev.key.split(SEP)[1].startsWith('r')) return `đã đặt vòng trực: <b>${esc(String(ev.to || '').split(',').map(id => getMember(id).name).join(', '))}</b>`;
     if (ev.to === NO_DUTY) return 'đã đặt tuần này không có người trực';
     return ev.to ? `đã xếp <b>${esc(getMember(ev.to).name)}</b> trực tuần này` : 'đã đổi về người theo vòng trực';
@@ -1186,17 +1190,21 @@
     const start = defaultRota();
     return saved || (start && start.date <= date ? start : undefined);
   }
-  function dutyOn(date) {
+  // Người tới lượt theo vòng trực, không tính các thứ 7 là ngày nghỉ trước đó
+  function dutyTurn(date) {
     const rota = dutyRota(date);
-    let turn = '';
-    if (rota) {
-      const order = rota.order.split(',');
-      const weeks = Math.round((parseYMD(date) - parseYMD(rota.date)) / (7 * 86400000));
-      turn = order[((weeks % order.length) + order.length) % order.length];
-    }
+    if (!rota) return '';
+    const order = rota.order.split(',');
+    const weeks = Math.round((parseYMD(date) - parseYMD(rota.date)) / (7 * 86400000));
+    const holidays = state.duty.filter(d => d.memberId === HOLIDAY && d.date >= rota.date && d.date < date).length;
+    return order[(weeks - holidays) % order.length];
+  }
+  function dutyOn(date) {
+    const turn = dutyTurn(date);
     const change = state.duty.find(d => d.id === date);
     const memberId = change && change.memberId ? change.memberId : turn;
-    return { date, turn, memberId, changed: Boolean(change && change.memberId) && change.memberId !== turn };
+    const holiday = memberId === HOLIDAY;
+    return { date, turn, memberId, holiday, note: holiday ? change.note || '' : '', changed: Boolean(change && change.memberId) && !holiday && change.memberId !== turn };
   }
   const absentOn = (date) => state.absences.filter(a => hasMember(a.memberId) && a.fromDate <= date && a.toDate >= date);
   const canEditAbsence = (a) => isManager() || Boolean(currentUser && currentUser.id && a.memberId === currentUser.id);
@@ -1205,7 +1213,7 @@
     const first = nextSaturday();
     const box = document.getElementById('duty-list');
     const weeks = Array.from({ length: DUTY_WEEKS }, (_, i) => dutyOn(addDays(parseYMD(first), i * 7)));
-    const nameOf = (id) => id === NO_DUTY ? 'Không có người trực' : id && hasMember(id) ? getMember(id).name : 'Chưa xếp người';
+    const nameOf = (id) => id === HOLIDAY ? 'Ngày nghỉ' : id === NO_DUTY ? 'Không có người trực' : id && hasMember(id) ? getMember(id).name : 'Chưa xếp người';
     const badges = (w) => {
       const away = absentOn(w.date).find(a => a.memberId === w.memberId);
       const m = getMember(w.memberId);
@@ -1216,10 +1224,12 @@
     const who = (id, size) => hasMember(id) ? avatarHTML(getMember(id), size) : '';
     const until = daysDiffFromToday(first);
     const next = weeks[0];
+    const after = weeks.find(w => hasMember(w.memberId));
     const picker = (w) => `
       <select data-duty-date="${w.date}" aria-label="Người trực ngày ${formatDateVN(w.date)}">
         <option value="">${esc(nameOf(w.turn))}</option>
         ${activeMembers().filter(m => m.id !== w.turn).map(m => `<option value="${esc(m.id)}"${w.changed && w.memberId === m.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}
+        <option value="${HOLIDAY}"${w.holiday ? ' selected' : ''}>Ngày nghỉ</option>
         <option value="${NO_DUTY}"${w.memberId === NO_DUTY ? ' selected' : ''}>Không có người trực</option>
       </select>`;
     box.innerHTML = `
@@ -1227,7 +1237,8 @@
         ${who(next.memberId, 48)}
         <div>
           <span>${until ? `Còn ${until} ngày tới` : 'Hôm nay'} Thứ 7 - ${formatDateVN(first)}</span>
-          <strong>${esc(nameOf(next.memberId))}</strong>
+          <strong>${esc(nameOf(next.memberId))}${next.note ? `: ${esc(next.note)}` : ''}</strong>
+          ${next.holiday && after ? `<span>Lượt kế tiếp: ${esc(nameOf(after.memberId))} - ${formatDateVN(after.date)}</span>` : ''}
           ${badges(next)}
         </div>
       </div>
@@ -1236,16 +1247,29 @@
           <time class="tabular">${formatDateVN(w.date)}</time>
           <span class="duty-who">${who(w.memberId, 22)}${canEditDuty() ? picker(w) : `<span>${esc(nameOf(w.memberId))}</span>`}</span>
           ${i ? badges(w) : ''}
+          ${w.holiday && canEditDuty() ? `<input type="text" data-duty-note="${w.date}" value="${esc(w.note)}" maxlength="60" placeholder="Ghi chú, ví dụ: Tết Nguyên đán" aria-label="Ghi chú ngày nghỉ ${formatDateVN(w.date)}" />` : w.note ? `<span class="duty-holiday">${esc(w.note)}</span>` : ''}
         </div>`).join('')}`;
     box.querySelectorAll('[data-duty-date]').forEach(sel => sel.addEventListener('change', () => {
       const date = sel.dataset.dutyDate;
       if (!canEditDuty()) return;
       const item = state.duty.find(d => d.id === date);
-      if (item) item.memberId = sel.value;
-      else if (sel.value) state.duty.push({ id: date, date, memberId: sel.value });
+      if (item) {
+        item.memberId = sel.value;
+        if (item.note) item.note = '';
+      } else if (sel.value) state.duty.push({ id: date, date, memberId: sel.value });
       saveState();
       renderSchedule();
+      if (sel.value === HOLIDAY) box.querySelector(`[data-duty-note="${date}"]`).focus();
     }));
+    box.querySelectorAll('[data-duty-note]').forEach(input => input.addEventListener('change', () => {
+      const item = state.duty.find(d => d.id === input.dataset.dutyNote);
+      if (!canEditDuty() || !item || item.memberId !== HOLIDAY) return;
+      item.note = input.value.trim();
+      saveState();
+      // Chờ người dùng bấm xong vào ô khác rồi mới vẽ lại
+      setTimeout(renderSchedule, 200);
+    }));
+    box.querySelectorAll('[data-duty-note]').forEach(input => input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); }));
   }
 
   function renderCalendar() {
@@ -1266,9 +1290,11 @@
         const date = addDays(firstDay, i - lead);
         const inMonth = date.slice(0, 7) === calMonth;
         const duty = inMonth && i % 7 === 5 ? dutyOn(date) : null;
+        const holiday = duty && duty.holiday ? `Nghỉ${duty.note ? `: ${duty.note}` : ''}` : '';
         const dutyMember = duty && hasMember(duty.memberId) ? getMember(duty.memberId) : null;
         return `<div class="cal-day${inMonth ? '' : ' out'}${date === today ? ' today' : ''}${i % 7 > 4 ? ' weekend' : ''}"${inMonth ? ` data-day="${date}"` : ''}>
           <b class="tabular">${Number(date.slice(8))}</b>
+          ${holiday ? `<div class="cal-duty" title="${esc(holiday)}"><span>${esc(holiday)}</span><i>Nghỉ</i></div>` : ''}
           ${dutyMember ? `<div class="cal-duty" title="${esc(`Trực thứ 7: ${dutyMember.name}`)}"><span>Trực: ${esc(dutyMember.name)}</span><i>${esc(initials(dutyMember.name))}</i></div>` : ''}
           ${inMonth ? absentOn(date).map(chip).join('') : ''}
         </div>`;
@@ -1399,7 +1425,7 @@
     if (rota) {
       // Xoay để người tới lượt đứng đầu: lưu lại mà không sửa gì thì lịch không đổi
       const ids = rota.order.split(',');
-      const at = ids.indexOf(dutyOn(start).turn);
+      const at = ids.indexOf(dutyTurn(start));
       order = [...ids.slice(at), ...ids.slice(0, at)].filter(id => active.includes(id));
     }
     rotaDraft = [...order.map(id => ({ id, on: true })), ...active.filter(id => !order.includes(id)).map(id => ({ id, on: false }))];
@@ -1789,7 +1815,7 @@
       // Tiến độ và ngày hoàn thành tự đổi theo trạng thái thì không ghi thành dòng riêng
       const statusKey = key + SEP + 'status';
       if ((field === 'progress' || field === 'completedDate') && now.get(statusKey) !== lastFlat.get(statusKey)) return;
-      if (key.startsWith('duty' + SEP) && field !== 'order' && field !== 'memberId') return;
+      if (key.startsWith('duty' + SEP) && !['order', 'memberId', 'note'].includes(field)) return;
       if (/^(absences|duty)/.test(key)) { add({ key, field, name: nameOf(now, key), from: shortText(lastFlat.get(k)), to: shortText(v) }); return; }
       if (field === 'avatar') { add({ key, field, to: v ? 1 : '' }); return; }
       add({ key, field, from: shortText(lastFlat.get(k)), to: shortText(v) });
@@ -1923,7 +1949,7 @@
     if (toYMD(new Date()) !== renderedDay) { renderedDay = toYMD(new Date()); renderPending = true; }
     if (!renderPending) return;
     const el = document.activeElement;
-    const busy = dragging || document.querySelector('.modal-backdrop.open') || (el && el.matches('main select, #view-email input, #view-email textarea'));
+    const busy = dragging || document.querySelector('.modal-backdrop.open') || (el && el.matches('main select, #view-schedule input, #view-email input, #view-email textarea'));
     if (busy) return;
     renderPending = false;
     populateSelects();

@@ -1074,6 +1074,8 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .duty-who { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 0 210px; min-width: 0; }
 .duty-who > span:not(.avatar) { flex: 1; }
 .duty-row select { width: calc(100% - 30px); min-width: 0; padding-top: 4px; padding-bottom: 4px; font-size: 13px; font-weight: inherit; }
+.duty-row input { flex-basis: 100%; min-width: 0; padding: 5px 8px; font-size: 12px; }
+.duty-holiday { flex-basis: 100%; font-size: 12px; color: var(--text-secondary); }
 .rota-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .rota-row .check-row { flex: 1; min-width: 0; }
 .rota-row.off .check-row { color: var(--text-muted); }
