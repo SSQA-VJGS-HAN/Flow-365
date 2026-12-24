@@ -1232,10 +1232,18 @@
     return lines.join('\n');
   }
 
+  // CC đã lưu từ trước có thể còn email của người đã nghỉ, trong dữ liệu gốc hoặc trong trình duyệt: bỏ các email đó
+  function withoutRetired(cc) {
+    const retired = retiredMembers().map(m => (m.email || '').trim().toLowerCase()).filter(Boolean);
+    const list = String(cc || '').split(/[;,]/).map(x => x.trim()).filter(Boolean);
+    return list.filter(x => !retired.includes(x.toLowerCase())).join('; ');
+  }
+
   function renderEmailView() {
     document.getElementById('email-soon-days').value = String(state.emailConfig.soonDays || 7);
     if (!document.getElementById('email-cc').dataset.init) {
-      document.getElementById('email-cc').value = state.emailConfig.cc || '';
+      state.emailConfig.cc = withoutRetired(state.emailConfig.cc);
+      document.getElementById('email-cc').value = state.emailConfig.cc;
       document.getElementById('email-subject').value = state.emailConfig.subject || '';
       document.getElementById('email-intro').value = state.emailConfig.intro || '';
       document.getElementById('email-cc').dataset.init = '1';
