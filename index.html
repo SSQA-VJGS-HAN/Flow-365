@@ -24,8 +24,8 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
-  <meta name="phien-ban" content="8" />
-  <link rel="stylesheet" href="style.css?v=8h" />
+  <meta name="phien-ban" content="8.1" />
+  <link rel="stylesheet" href="style.css?v=8.1" />
 </head>
 <body>
   <div class="test-banner">
@@ -452,6 +452,18 @@
         <!-- Thêm phiên bản mới lên đầu. data-version phải trùng với số ở dòng "phien-ban" đầu file.
              Ai cũng xem được file này trên GitHub, nên không ghi tên nhân viên hay nội dung công việc. -->
         <div class="card-body version-list">
+          <div class="version" data-version="8.1">
+            <h4>Phiên bản 8.1 <span>đang thử</span></h4>
+            <ul>
+              <li>Người phụ trách: chọn được nhiều người cho một công việc, thay cho phần người phối hợp.</li>
+              <li>Thống kê tải công việc theo thành viên tính theo số việc được gán.</li>
+              <li>Lịch vắng mặt: mọi người có thể thêm, sửa, xóa lịch cho nhau.</li>
+              <li>Thêm menu Tiện ích khác, gồm Email nhắc việc và Dữ liệu.</li>
+              <li>Rút gọn nội dung Email nhắc việc, hiển thị tốt hơn trên điện thoại.</li>
+              <li>Cập nhật logo ứng dụng.</li>
+              <li>Hiển thị trên điện thoại cố định như một ứng dụng.</li>
+            </ul>
+          </div>
           <div class="version" data-version="8">
             <h4>Phiên bản 8 <span>25/12/2026</span></h4>
             <ul>
@@ -734,8 +746,8 @@
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script src="lib/firebase.js"></script>
-  <script src="config.js?v=8"></script>
-  <script src="du-lieu-mau.js?v=8"></script>
-  <script src="app.js?v=8h"></script>
+  <script src="config.js?v=8.1"></script>
+  <script src="du-lieu-mau.js?v=8.1"></script>
+  <script src="app.js?v=8.1"></script>
 </body>
 </html>
