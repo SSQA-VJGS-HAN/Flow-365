@@ -66,6 +66,10 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Trên điện thoại: kéo quá đầu hoặc cuối trang không làm lộ nền phía sau. Khi mở như app thì không thu phóng bằng hai ngón */
+html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.app-mode, html.app-mode body { touch-action: pan-x pan-y; }
+
 button, input, select, textarea {
   font-family: inherit;
   font-size: inherit;
@@ -263,6 +267,7 @@ input:disabled { opacity: 0.6; cursor: not-allowed; background: var(--bg-subtle)
   gap: 10px;
   font-size: 13px;
 }
+.reminder-banner-left strong { white-space: nowrap; }
 .sync-pill {
   display: inline-flex;
   align-items: center;
@@ -916,6 +921,7 @@ tbody tr:last-child td { border-bottom: none; }
 /* Responsive */
 @media (max-width: 1024px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-meta { flex-wrap: wrap; }
   .grid-asymmetric, .grid-2, .email-layout { grid-template-columns: 1fr; }
   .email-layout { grid-template-columns: minmax(0, 1fr); }
   .email-body-box { overflow-x: auto; } /* bảng rộng thì vuốt ngang trong khung, không đẩy rộng cả trang */

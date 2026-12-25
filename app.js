@@ -179,16 +179,61 @@
     setKeepVal('email-target', `<option value="all">Toàn bộ nhóm</option>` + activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.email)})</option>`).join(''));
   }
 
+  // ---------------- HIỂN THỊ NHƯ APP TRÊN ĐIỆN THOẠI ----------------
+  // iPhone không phải lúc nào cũng theo CSS overscroll-behavior và thẻ viewport, nên chặn thêm bằng thao tác chạm
+  if (navigator.maxTouchPoints > 0) {
+    const appMode = document.documentElement.classList.contains('app-mode');
+    let start = null;
+    let blocked = false;
+    // Còn phần nào cuộn tiếp được theo hướng kéo không: khung cuộn bên trong trước, rồi tới cả trang.
+    // Khung nổi (form, menu) thì dừng ở đó, để trang phía sau không trôi theo
+    const canScroll = (el, dy) => {
+      for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+        const css = getComputedStyle(el);
+        const room = dy > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+        if (/auto|scroll/.test(css.overflowY) && room) return true;
+        if (css.position === 'fixed') return false;
+      }
+      const page = document.scrollingElement;
+      return dy > 0 ? page.scrollTop > 0 : page.scrollTop + window.innerHeight < page.scrollHeight - 1;
+    };
+    document.addEventListener('touchstart', (e) => {
+      start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+      blocked = false;
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1) {
+        if (appMode && e.cancelable) e.preventDefault();
+        return;
+      }
+      if (start) {
+        const dx = e.touches[0].clientX - start.x, dy = e.touches[0].clientY - start.y;
+        if (!dx && !dy) return;
+        start = null;
+        blocked = Math.abs(dy) > Math.abs(dx) && !e.target.closest('input[type="range"]') && !canScroll(e.target, dy);
+      }
+      if (blocked && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    // Sự kiện riêng của Safari khi thu phóng bằng hai ngón
+    if (appMode) ['gesturestart', 'gesturechange'].forEach(type => document.addEventListener(type, (e) => e.preventDefault(), { passive: false }));
+  }
+
   // Theme
+  // Màu thanh trạng thái của điện thoại theo màu thanh đầu trang
+  function paintStatusBar() {
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg-elevated').trim();
+  }
   function initTheme() {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'dark') document.documentElement.classList.add('dark');
     document.getElementById('theme-toggle').textContent = document.documentElement.classList.contains('dark') ? '☀' : '☾';
+    paintStatusBar();
   }
   document.getElementById('theme-toggle').addEventListener('click', () => {
     const isDark = document.documentElement.classList.toggle('dark');
     localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
     document.getElementById('theme-toggle').textContent = isDark ? '☀' : '☾';
+    paintStatusBar();
   });
 
   // Navigation

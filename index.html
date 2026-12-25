@@ -3,6 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <script>
+    // Mở từ biểu tượng đã cài: khóa thu phóng để giống một app. Mở bằng trình duyệt thì vẫn phóng to được để đọc,
+    // riêng iPhone chỉ chặn việc trang tự phóng to khi chạm vào ô nhập
+    (() => {
+      const app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+      const viewport = document.querySelector('meta[name="viewport"]');
+      if (app) {
+        document.documentElement.classList.add('app-mode');
+        viewport.content += ', maximum-scale=1, user-scalable=no';
+      } else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) viewport.content += ', maximum-scale=1';
+    })();
+  </script>
   <title>SSQA-Track | VJGS HAN</title>
   <link rel="manifest" href="manifest.webmanifest?v=8b" />
   <link rel="apple-touch-icon" href="icon-apple-180.png?v=8b" />
@@ -12,7 +25,7 @@
   <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
   <meta name="phien-ban" content="8" />
-  <link rel="stylesheet" href="style.css?v=8g" />
+  <link rel="stylesheet" href="style.css?v=8h" />
 </head>
 <body>
   <div class="test-banner">
@@ -723,6 +736,6 @@
   <script src="lib/firebase.js"></script>
   <script src="config.js?v=8"></script>
   <script src="du-lieu-mau.js?v=8"></script>
-  <script src="app.js?v=8g"></script>
+  <script src="app.js?v=8h"></script>
 </body>
 </html>
