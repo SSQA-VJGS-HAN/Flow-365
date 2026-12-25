@@ -103,7 +103,7 @@ a:hover { text-decoration: underline; }
   gap: 10px;
   flex-shrink: 0;
 }
-.brand-logo { width: 44px; height: 44px; border-radius: 50%; }
+.brand-logo { width: 44px; height: 44px; }
 .brand-ssq { color: #8a1230; }
 .brand-track { color: #1a4480; }
 html.dark .brand-ssq { color: #f0708c; }
