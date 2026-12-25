@@ -12,7 +12,7 @@
   <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
   <meta name="phien-ban" content="8" />
-  <link rel="stylesheet" href="style.css?v=8b" />
+  <link rel="stylesheet" href="style.css?v=8c" />
 </head>
 <body>
   <div class="test-banner">
@@ -37,11 +37,10 @@
         <button class="nav-tab" data-view="tasks" role="tab">Công việc</button>
         <button class="nav-tab" data-view="schedule" role="tab">Thông báo lịch</button>
         <button class="nav-tab" data-view="team" role="tab">Nhân lực</button>
-        <button class="nav-tab" data-view="email" role="tab">
-          Email nhắc việc
-          <span class="nav-badge" id="nav-alert-count">0</span>
+        <button class="nav-tab" id="nav-more" role="tab">
+          Tiện ích khác
+          <span class="nav-badge alert-count">0</span>
         </button>
-        <button class="nav-tab" data-view="sync" role="tab">Dữ liệu</button>
       </nav>
 
       <div class="topbar-actions">
@@ -314,6 +313,12 @@
       <div class="team-grid" id="team-grid"></div>
       <div id="team-retired"></div>
     </section>
+
+    <!-- TIỆN ÍCH KHÁC: gồm Email nhắc việc và Dữ liệu -->
+    <div class="sub-tabs" id="more-tabs" role="tablist" aria-label="Tiện ích khác" hidden>
+      <button class="sub-tab" data-view="email" role="tab">Email nhắc việc <span class="nav-badge alert-count">0</span></button>
+      <button class="sub-tab" data-view="sync" role="tab">Dữ liệu</button>
+    </div>
 
     <!-- VIEW 4: EMAIL REMINDER CENTER -->
     <section class="view" id="view-email">
@@ -724,6 +729,6 @@
   <script src="lib/firebase.js"></script>
   <script src="config.js?v=8"></script>
   <script src="du-lieu-mau.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=8c"></script>
 </body>
 </html>

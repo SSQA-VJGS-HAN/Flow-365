@@ -177,14 +177,20 @@
   });
 
   // Navigation
+  const MORE_VIEWS = ['email', 'sync']; // các phần nằm trong tab Tiện ích khác
+  let lastMoreView = MORE_VIEWS[0];
   function switchView(view) {
     currentView = view;
-    document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
+    const inMore = MORE_VIEWS.includes(view);
+    if (inMore) lastMoreView = view;
+    document.querySelectorAll('.nav-tab, .sub-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
+    document.getElementById('nav-more').classList.toggle('active', inMore);
+    document.getElementById('more-tabs').hidden = !inMore;
     document.querySelectorAll('.view').forEach(sec => sec.classList.toggle('active', sec.id === `view-${view}`));
     renderAll();
   }
-  document.querySelectorAll('.nav-tab').forEach(btn => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  document.querySelectorAll('.nav-tab, .sub-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view || lastMoreView));
   });
 
   // Modals
@@ -206,9 +212,10 @@
     const soonDays = Number(state.emailConfig.soonDays || 7);
     const overdue = state.tasks.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').length;
     const soon = state.tasks.filter(t => getDeadlineStatus(t, soonDays) === 'soon').length;
-    const badge = document.getElementById('nav-alert-count');
-    badge.textContent = overdue + soon;
-    badge.style.display = (overdue + soon) > 0 ? 'inline-flex' : 'none';
+    document.querySelectorAll('.alert-count').forEach(badge => {
+      badge.textContent = overdue + soon;
+      badge.style.display = (overdue + soon) > 0 ? 'inline-flex' : 'none';
+    });
 
     const mk = currentMonthKey();
     const sentThisMonth = (state.reminderHistory || []).some(h => h.month === mk);
@@ -2400,7 +2407,6 @@
   function signInGate(error) {
     const lastEmail = readLocal(EMAIL_KEY) || '';
     showGate(`<div class="gate-brand"><img src="${document.querySelector('.brand-logo').getAttribute('src')}" alt="" /><h2>${document.querySelector('.brand h1').innerHTML}</h2></div>
-      <p>Đăng nhập bằng email công ty. Web tự nhận tên và quyền của bạn theo email này.</p>
       <form id="gate-form">
         <div class="form-group"><label for="gate-email">Email</label><input type="email" id="gate-email" autocomplete="username" required value="${esc(lastEmail)}" /></div>
         <div class="form-group"><label for="gate-password">Mật khẩu</label><input type="password" id="gate-password" autocomplete="current-password" required /></div>

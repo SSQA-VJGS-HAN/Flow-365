@@ -162,6 +162,26 @@ html.dark .brand-name.dark { display: block; }
   color: var(--primary);
   font-weight: 600;
 }
+/* Các phần bên trong tab Tiện ích khác */
+.sub-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.sub-tabs[hidden] { display: none; }
+.sub-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sub-tab:hover { color: var(--text); }
+.sub-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
 /* Quầng sáng nhiều màu khi rê chuột qua tab */
 .nav-tab { position: relative; isolation: isolate; overflow: hidden; flex-shrink: 0; --glow: 42%; }
 html.dark .nav-tab { --glow: 62%; }
@@ -917,6 +937,8 @@ tbody tr:last-child td { border-bottom: none; }
 @media (max-width: 1024px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-asymmetric, .grid-2, .email-layout { grid-template-columns: 1fr; }
+  .email-layout { grid-template-columns: minmax(0, 1fr); }
+  .email-body-box { overflow-x: auto; } /* bảng rộng thì vuốt ngang trong khung, không đẩy rộng cả trang */
   .topbar-inner { flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
   .nav-tabs { order: 3; width: 100%; border-top: 1px solid var(--border); padding-top: 8px; }
 }
