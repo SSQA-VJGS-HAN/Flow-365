@@ -129,6 +129,22 @@
     return state.members.find(m => m.id === id) || { id: id || '', name: 'Chưa gán', email: '', role: '', color: '#64748b' };
   }
 
+  // Một việc có thể có nhiều người phụ trách ngang nhau: assigneeIds là 'mã,mã'.
+  // assigneeId luôn là người đầu danh sách, để trang phiên bản cũ còn mở vẫn đọc và sửa được
+  const assigneesOf = (t) => (t.assigneeIds || '').split(',').filter(id => state.members.some(m => m.id === id));
+  const isAssigned = (t, id) => id === '' ? !assigneesOf(t).length : assigneesOf(t).includes(id);
+  const assigneeNames = (t) => assigneesOf(t).map(id => getMember(id).name).join(', ') || getMember('').name;
+  function setAssignees(t, ids) {
+    t.assigneeIds = ids.join(',');
+    t.assigneeId = ids[0] || '';
+  }
+  function assigneesHTML(t, size = 26) {
+    const people = assigneesOf(t).map(getMember);
+    if (!people.length) people.push(getMember(''));
+    const label = people.length > 2 ? `${people[0].name} +${people.length - 1}` : assigneeNames(t);
+    return `<div class="assignee-cell" title="${esc(assigneeNames(t))}"><span class="avatar-stack">${people.map(m => avatarHTML(m, size)).join('')}</span><span class="assignee-names">${esc(label)}</span></div>`;
+  }
+
   // Đổi trạng thái ngoài form: bấm Done thì ghi luôn ngày hoàn thành là hôm nay
   function setStatus(task, status) {
     if (status === 'done') {
@@ -148,7 +164,7 @@
   // Populate dropdowns
   function populateSelects() {
     const memberOpts = activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
-    const retiredOpts = (attr) => retiredMembers().map(m => `<option value="${esc(m.id)}"${attr}>${esc(m.name)} (đã nghỉ)</option>`).join('');
+    const retiredOpts = retiredMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)} (đã nghỉ)</option>`).join('');
 
     const setKeepVal = (id, html) => {
       const el = document.getElementById(id);
@@ -159,8 +175,7 @@
     };
 
     setKeepVal('dash-assignee-filter', `<option value="all">Tất cả thành viên</option>${memberOpts}`);
-    setKeepVal('task-assignee-filter', `<option value="all">Mọi người</option>${memberOpts}<option value="">Chưa gán</option>${retiredOpts('')}`);
-    setKeepVal('f-assignee', `<option value="">Chưa gán</option>${memberOpts}${retiredOpts(' disabled')}`);
+    setKeepVal('task-assignee-filter', `<option value="all">Mọi người</option>${memberOpts}<option value="">Chưa gán</option>${retiredOpts}`);
     setKeepVal('email-target', `<option value="all">Toàn bộ nhóm</option>` + activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.email)})</option>`).join(''));
   }
 
@@ -288,7 +303,7 @@
     const soonDays = Number(document.getElementById('dash-soon-days').value || 7);
 
     const filtered = state.tasks.filter(t => {
-      if (assigneeFilter !== 'all' && t.assigneeId !== assigneeFilter) return false;
+      if (assigneeFilter !== 'all' && !isAssigned(t, assigneeFilter)) return false;
       return true;
     });
 
@@ -396,7 +411,7 @@
     const hIdx = chartMembers.findIndex(m => m.id === 'u6');
     if (hIdx >= 0 && yIdx > hIdx) chartMembers.splice(hIdx, 0, ...chartMembers.splice(yIdx, 1));
     const memberRows = chartMembers.map(m => {
-      const list = filtered.filter(t => t.assigneeId === m.id);
+      const list = filtered.filter(t => isAssigned(t, m.id));
       return {
         member: m,
         total: list.length,
@@ -472,7 +487,7 @@
 
   // ----- Thẻ "Hoạt động gần đây" -----
   const FIELD_LABELS = {
-    title: 'tên việc', description: 'mô tả', notes: 'ghi chú', assigneeId: 'người phụ trách', collaborators: 'người phối hợp',
+    title: 'tên việc', description: 'mô tả', notes: 'ghi chú', assigneeId: 'người phụ trách', assigneeIds: 'người phụ trách', collaborators: 'người phối hợp',
     status: 'trạng thái', priority: 'mức ưu tiên', startDate: 'ngày bắt đầu', dueDate: 'hạn hoàn thành', completedDate: 'ngày hoàn thành',
     progress: 'tiến độ', name: 'tên', email: 'email', role: 'vai trò', color: 'màu', inactive: 'trạng thái làm việc',
     memberId: 'người vắng mặt', memberIds: 'người trực', type: 'loại lịch', fromDate: 'từ ngày', toDate: 'đến ngày', note: 'ghi chú'
@@ -528,7 +543,7 @@
       if (v === undefined || v === null || v === '') return '<em>trống</em>';
       if (ev.field === 'status') return `<i class="legend-swatch" style="background:${STATUS_COLORS[v] || 'var(--text-muted)'}"></i> <b>${esc(STATUS_LABELS[v] || v)}</b>`;
       if (ev.field === 'priority') return `<b>${esc(PRIORITY_LABELS[v] || v)}</b>`;
-      if (ev.field === 'memberIds') return `<b>${esc(memberNames(v))}</b>`;
+      if (ev.field === 'memberIds' || ev.field === 'assigneeIds') return `<b>${esc(memberNames(v))}</b>`;
       if (ev.field === 'type') return `<b>${esc(ABSENCE_TYPES[v] || v)}</b>`;
       if (ev.field === 'assigneeId' || ev.field === 'memberId') return `<b>${esc(getMember(v).name)}</b>`;
       if (/Date$/.test(ev.field)) return `<b>${esc(formatDateVN(v))}</b>`;
@@ -545,6 +560,12 @@
     if (ev.field === '_del') return isTask ? 'đã xóa việc này' : 'đã xóa thành viên này';
     if (ev.field === 'comments') return `đã thêm ghi chú: ${show(ev.to)}`;
     if (ev.field === 'inactive') return ev.to ? 'đã đánh dấu đã nghỉ' : 'đã bỏ đánh dấu đã nghỉ';
+    if (ev.field === 'assigneeIds' && ev.from !== undefined) {
+      const split = (v) => String(v || '').split(',').filter(Boolean);
+      const from = split(ev.from), to = split(ev.to);
+      const added = to.filter(id => !from.includes(id)), removed = from.filter(id => !to.includes(id));
+      return [added.length && `đã thêm người phụ trách ${show(added.join(','))}`, removed.length && `đã bỏ người phụ trách ${show(removed.join(','))}`].filter(Boolean).join(', ') || 'đã đổi thứ tự người phụ trách';
+    }
     if (ev.field === 'color') return 'đã đổi màu';
     if (ev.field === 'avatar') return ev.to ? 'đã đổi ảnh đại diện' : 'đã bỏ ảnh đại diện';
     const label = FIELD_LABELS[ev.field] || ev.field;
@@ -614,12 +635,12 @@
 
     const done = tasks.filter(t => t.status === 'done');
     const inMonth = done.filter(t => (t.completedDate || '').startsWith(month));
-    const rows = activeMembers()
-      .filter(m => assigneeFilter === 'all' || m.id === assigneeFilter)
-      .map(m => ({ name: m.name, color: m.color, avatar: m.avatar, count: inMonth.filter(t => t.assigneeId === m.id).length }))
+    const people = activeMembers().filter(m => assigneeFilter === 'all' || m.id === assigneeFilter);
+    const rows = people
+      .map(m => ({ name: m.name, color: m.color, avatar: m.avatar, count: inMonth.filter(t => isAssigned(t, m.id)).length }))
       .sort((a, b) => b.count - a.count);
     const counts = rows.map(r => r.count);
-    const unassigned = inMonth.filter(t => !state.members.some(m => m.id === t.assigneeId)).length;
+    const unassigned = inMonth.filter(t => isAssigned(t, '')).length;
     if (unassigned) rows.push({ name: 'Chưa gán', color: '#64748b', count: unassigned });
 
     document.getElementById('completed-list').innerHTML = rows.map(r => `
@@ -630,7 +651,8 @@
       </div>`).join('');
 
     // Trung bình và khoảng tính trên từng thành viên đang làm việc, kể cả người có 0 việc
-    const sum = rows.reduce((n, r) => n + r.count, 0);
+    // Tổng đếm theo mã việc: việc có nhiều người phụ trách chỉ tính một lần
+    const sum = inMonth.filter(t => isAssigned(t, '') || people.some(m => isAssigned(t, m.id))).length;
     const min = Math.min(...counts), max = Math.max(...counts);
     const avg = counts.length ? counts.reduce((n, c) => n + c, 0) / counts.length : 0;
     const stat = document.getElementById('completed-stat').value;
@@ -668,11 +690,11 @@
     const soonDays = Number(state.emailConfig.soonDays || 7);
 
     let list = state.tasks.filter(t => {
-      if (assignee !== 'all' && t.assigneeId !== assignee) return false;
+      if (assignee !== 'all' && !isAssigned(t, assignee)) return false;
       if (status !== 'all' && shownStatus(t) !== status) return false;
       if (deadline !== 'all' && getDeadlineStatus(t, soonDays) !== deadline) return false;
       if (q) {
-        const hay = `${t.id} ${t.title} ${t.description || ''} ${t.collaborators || ''} ${getMember(t.assigneeId).name}`.toLowerCase();
+        const hay = `${t.id} ${t.title} ${t.description || ''} ${assigneeNames(t)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -684,7 +706,7 @@
       if (k === 'id') return a.id.localeCompare(b.id, 'vi', { numeric: true }) * dir;
       if (k === 'priority') return ((PRIORITY_WEIGHT[a.priority] || 0) - (PRIORITY_WEIGHT[b.priority] || 0)) * dir;
       if (k === 'progress') return ((a.progress || 0) - (b.progress || 0)) * dir;
-      if (k === 'assignee') return getMember(a.assigneeId).name.localeCompare(getMember(b.assigneeId).name, 'vi') * dir;
+      if (k === 'assignee') return assigneeNames(a).localeCompare(assigneeNames(b), 'vi') * dir;
       if (k === 'dueDate') { const av = a.dueDate || '9999-12-31', bv = b.dueDate || '9999-12-31'; return av.localeCompare(bv) * dir; }
       if (k === 'status') return shownStatus(a).localeCompare(shownStatus(b)) * dir;
       return String(a[k] || '').localeCompare(String(b[k] || ''), 'vi') * dir;
@@ -714,7 +736,6 @@
         return;
       }
       tbody.innerHTML = list.map(t => {
-        const mem = getMember(t.assigneeId);
         const checked = selectedTaskIds.has(t.id) ? 'checked' : '';
         return `
           <tr>
@@ -724,12 +745,7 @@
               <div style="font-weight:600;cursor:pointer;color:var(--text);" data-edit="${esc(t.id)}">${esc(t.title)}</div>
               ${t.description ? `<div style="font-size:12px;color:var(--text-muted);max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.description)}</div>` : ''}
             </td>
-            <td>
-              <div class="assignee-cell">
-                ${avatarHTML(mem)}
-                <span>${esc(mem.name)}</span>
-              </div>
-            </td>
+            <td>${assigneesHTML(t)}</td>
             <td>${priorityBadgeHTML(t.priority)}</td>
             <td>
               <div class="tabular" style="font-size:12px;font-weight:500;">${formatDateVN(t.dueDate)}</div>
@@ -786,7 +802,6 @@
               <span class="badge badge-neutral tabular">${items.length}</span>
             </div>
             ${items.map(t => {
-              const mem = getMember(t.assigneeId);
               return `
                 <div class="kanban-card" draggable="true" data-id="${esc(t.id)}">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -799,10 +814,7 @@
                     ${deadlineBadgeHTML(t, soonDays)}
                   </div>
                   <div class="kanban-foot">
-                    <div class="assignee-cell" style="font-size:12px;">
-                      ${avatarHTML(mem, 22)}
-                      <span>${esc(mem.name.split(' ').slice(-2).join(' '))}</span>
-                    </div>
+                    ${assigneesHTML(t, 22)}
                     <span class="tabular" style="font-size:12px;font-weight:600;color:var(--text-secondary);">${t.progress || 0}%</span>
                   </div>
                 </div>
@@ -881,8 +893,8 @@
   });
   document.getElementById('btn-email-selected').addEventListener('click', () => {
     const tasks = state.tasks.filter(t => selectedTaskIds.has(t.id));
-    const emails = [...new Set(tasks.map(t => getMember(t.assigneeId)).filter(m => m.email && !m.inactive).map(m => m.email))];
-    const bodyLines = tasks.map(t => `- [${t.id}] ${t.title} | Hạn: ${formatDateVN(t.dueDate)} | Phụ trách: ${getMember(t.assigneeId).name} | Trạng thái: ${STATUS_LABELS[shownStatus(t)]}`);
+    const emails = [...new Set(tasks.flatMap(assigneesOf).map(getMember).filter(m => m.email && !m.inactive).map(m => m.email))];
+    const bodyLines = tasks.map(t => `- [${t.id}] ${t.title} | Hạn: ${formatDateVN(t.dueDate)} | Phụ trách: ${assigneeNames(t)} | Trạng thái: ${STATUS_LABELS[shownStatus(t)]}`);
     const subj = `[SSQA-Track] Nhắc tiến độ ${tasks.length} đầu mục công việc`;
     const body = `Chào Anh/Chị,\n\nNhờ Anh/Chị cập nhật tiến độ các công việc sau:\n\n${bodyLines.join('\n')}\n\nTrân trọng.`;
     window.location.href = `mailto:${encodeURIComponent(emails.join(','))}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
@@ -891,18 +903,50 @@
 
   // Task CRUD Modal
   let formOriginal = {};
+  // Dropdown "Người phụ trách" chọn được nhiều người. Giữ thứ tự: người đang phụ trách trước, người mới chọn nối vào sau
+  let formAssigneeOrder = [];
+  const assigneeBtn = document.getElementById('f-assignee');
+  const assigneeList = document.getElementById('f-assignee-list');
+  function toggleAssigneeList(open) {
+    assigneeList.hidden = !open;
+    assigneeBtn.setAttribute('aria-expanded', String(open));
+  }
+  function showFormAssignees() {
+    const people = formAssigneeOrder.map(getMember);
+    assigneeBtn.innerHTML = people.length
+      ? people.map(m => `<span class="person-chip">${avatarHTML(m, 20)}${esc(m.name)}</span>`).join('')
+      : '<span>Chưa gán</span>';
+  }
+  function setFormAssignees(ids) {
+    formAssigneeOrder = [...ids];
+    assigneeList.innerHTML = state.members.filter(m => !m.inactive || ids.includes(m.id)).map(m => `
+      <label class="check-row"><input type="checkbox" value="${esc(m.id)}"${ids.includes(m.id) ? ' checked' : ''} /> ${avatarHTML(m, 24)} ${esc(m.name)}${m.inactive ? ' (đã nghỉ)' : ''}</label>`).join('');
+    toggleAssigneeList(false);
+    showFormAssignees();
+  }
+  assigneeBtn.addEventListener('click', () => toggleAssigneeList(assigneeList.hidden));
+  assigneeList.addEventListener('change', (e) => {
+    formAssigneeOrder = formAssigneeOrder.filter(id => id !== e.target.value);
+    if (e.target.checked) formAssigneeOrder.push(e.target.value);
+    showFormAssignees();
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.multi-select')) toggleAssigneeList(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || assigneeList.hidden) return;
+    toggleAssigneeList(false);
+    assigneeBtn.focus();
+  });
   function readTaskForm() {
     return {
       title: document.getElementById('f-title').value.trim(),
       description: document.getElementById('f-desc').value.trim(),
-      assigneeId: document.getElementById('f-assignee').value,
+      assigneeIds: [...document.querySelectorAll('#f-assignee-list input:checked')].map(x => x.value).sort((a, b) => formAssigneeOrder.indexOf(a) - formAssigneeOrder.indexOf(b)).join(','),
       status: document.getElementById('f-status').value,
       priority: document.getElementById('f-priority').value,
       startDate: document.getElementById('f-start').value,
       dueDate: document.getElementById('f-due').value,
       completedDate: document.getElementById('f-status').value === 'done' ? document.getElementById('f-completed').value : '',
-      progress: Number(document.getElementById('f-progress').value),
-      collaborators: document.getElementById('f-collaborators').value.trim()
+      progress: Number(document.getElementById('f-progress').value)
     };
   }
   function openTaskModal(id = null) {
@@ -913,7 +957,7 @@
     document.getElementById('f-id').value = task ? task.id : '';
     document.getElementById('f-title').value = task ? task.title : '';
     document.getElementById('f-desc').value = task ? (task.description || '') : '';
-    document.getElementById('f-assignee').value = task ? (task.assigneeId || '') : (currentUser?.id || '');
+    setFormAssignees(task ? assigneesOf(task) : activeMembers().filter(m => currentUser && m.id === currentUser.id).map(m => m.id));
     document.getElementById('f-status').value = task ? shownStatus(task) : 'in_progress';
     document.getElementById('f-priority').value = task ? task.priority : 'medium';
     document.getElementById('f-start').value = task ? (task.startDate || '') : toYMD(new Date());
@@ -922,7 +966,6 @@
     document.getElementById('f-completed-group').hidden = !task || task.status !== 'done';
     document.getElementById('f-progress').value = task ? (task.progress || 0) : 0;
     document.getElementById('f-progress-val').textContent = `${task ? (task.progress || 0) : 0}%`;
-    document.getElementById('f-collaborators').value = task ? (task.collaborators || '') : '';
     const edit = task && lastEdit.get(task.id);
     document.getElementById('f-last-edit').textContent = edit ? `Sửa lần cuối: ${edit.by || 'không rõ'}, ${new Date(edit.t).toLocaleString('vi-VN')}` : '';
     formOriginal = readTaskForm();
@@ -991,14 +1034,23 @@
       }
       // Chỉ ghi các ô vừa sửa, để không đè lên ô người khác sửa trong lúc form đang mở
       const wasOverdue = getDeadlineStatus(t, 0) === 'overdue';
-      Object.keys(payload).forEach(k => { if (payload[k] !== formOriginal[k]) t[k] = payload[k]; });
+      Object.keys(payload).forEach(k => {
+        if (payload[k] === formOriginal[k]) return;
+        if (k !== 'assigneeIds') { t[k] = payload[k]; return; }
+        // Chỉ thêm và bỏ đúng những người vừa bấm, để giữ người mà ai khác vừa gán trong lúc form đang mở
+        const before = formOriginal[k].split(',').filter(Boolean), after = payload[k].split(',').filter(Boolean);
+        const kept = assigneesOf(t).filter(id => after.includes(id) || !before.includes(id));
+        setAssignees(t, [...kept, ...after.filter(id => !before.includes(id) && !kept.includes(id))]);
+      });
       // Việc từng được chọn Late bằng tay: gia hạn xong cũng trở về In process
       if (t.status === 'todo' && payload.status === formOriginal.status && wasOverdue && getDeadlineStatus(t, 0) !== 'overdue') t.status = 'in_progress';
       if (payload.status !== formOriginal.status) statusToast(t, `Đã cập nhật ${id}`);
       else showToast(`Đã cập nhật ${id}`, 'success');
     } else {
       const newId = nextTaskId();
-      state.tasks.unshift({ id: newId, createdDate: toYMD(new Date()), ...payload, comments: [] });
+      const task = { id: newId, createdDate: toYMD(new Date()), ...payload, comments: [] };
+      setAssignees(task, payload.assigneeIds.split(',').filter(Boolean));
+      state.tasks.unshift(task);
       showToast(`Đã thêm công việc ${newId}`, 'success');
     }
     saveState();
@@ -1022,7 +1074,7 @@
   function renderTeam() {
     const soonDays = Number(state.emailConfig.soonDays || 7);
     document.getElementById('team-grid').innerHTML = activeMembers().map(m => {
-      const list = state.tasks.filter(t => t.assigneeId === m.id);
+      const list = state.tasks.filter(t => isAssigned(t, m.id));
       const open = list.filter(t => t.status !== 'done').length;
       const over = list.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').length;
       const done = list.filter(t => t.status === 'done').length;
@@ -1075,16 +1127,9 @@
     }));
   }
 
-  // Tên trong ô phối hợp và ghi chú là chữ thường, không theo mã thành viên, nên đổi tên thì sửa cả ở đó.
-  // Chỉ thay khi trùng nguyên tên, để không sửa nhầm người có tên gần giống.
+  // Tên người viết ghi chú là chữ thường, không theo mã thành viên, nên đổi tên thì sửa cả ở đó
   function renameInTasks(oldName, newName) {
     state.tasks.forEach(t => {
-      if (t.collaborators) {
-        t.collaborators = t.collaborators.split(/([,;&\n])/).map(part => {
-          const name = part.trim();
-          return name === oldName || name.startsWith(`${oldName} (`) ? part.replace(oldName, () => newName) : part;
-        }).join('');
-      }
       (t.comments || []).forEach(c => { if (c.author === oldName) c.author = newName; });
     });
   }
@@ -1190,7 +1235,7 @@
   document.getElementById('btn-delete-member').addEventListener('click', () => {
     const id = document.getElementById('m-id').value;
     if (!isManager()) return;
-    if (!confirm('Xóa thành viên này? Các công việc đang gán sẽ hiện là Chưa gán.')) return;
+    if (!confirm('Xóa thành viên này? Việc chỉ có người này phụ trách sẽ hiện là Chưa gán.')) return;
     state.members = state.members.filter(m => m.id !== id);
     saveState();
     populateSelects();
@@ -1590,7 +1635,7 @@
       : state.members.filter(m => m.id === target);
     const scopedTasks = target === 'all'
       ? state.tasks
-      : state.tasks.filter(t => t.assigneeId === target);
+      : state.tasks.filter(t => isAssigned(t, target));
 
     const overdue = scopedTasks.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
     const soon = scopedTasks.filter(t => getDeadlineStatus(t, soonDays) === 'soon').sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
@@ -1623,7 +1668,7 @@
                 <tr>
                   <td style="padding:8px;border:1px solid #d9e1eb;font-weight:600;color:#475569;">${esc(t.id)}</td>
                   <td style="padding:8px;border:1px solid #d9e1eb;color:#152233;"><strong>${esc(t.title)}</strong><br><span style="font-size:11px;color:#64748b;">${esc(STATUS_LABELS[shownStatus(t)])} · ${t.progress || 0}%</span></td>
-                  <td style="padding:8px;border:1px solid #d9e1eb;color:#334155;">${esc(getMember(t.assigneeId).name)}</td>
+                  <td style="padding:8px;border:1px solid #d9e1eb;color:#334155;">${esc(assigneeNames(t))}</td>
                   <td style="padding:8px;border:1px solid #d9e1eb;white-space:nowrap;"><strong style="color:${color};">${formatDateVN(t.dueDate)}</strong><br><span style="font-size:11px;color:${color};">${note}</span></td>
                 </tr>
               `;
@@ -1672,13 +1717,13 @@
     if (!ctx.overdue.length) lines.push('(Không có)');
     ctx.overdue.forEach(t => {
       const d = Math.abs(daysDiffFromToday(t.dueDate));
-      lines.push(`- [${t.id}] ${t.title} | ${getMember(t.assigneeId).name} | Hạn: ${formatDateVN(t.dueDate)} (quá hạn ${d} ngày)`);
+      lines.push(`- [${t.id}] ${t.title} | ${assigneeNames(t)} | Hạn: ${formatDateVN(t.dueDate)} (quá hạn ${d} ngày)`);
     });
     lines.push('', `=== 2. GẦN ĐẾN HẠN TRONG ${ctx.soonDays} NGÀY (${ctx.soon.length}) ===`);
     if (!ctx.soon.length) lines.push('(Không có)');
     ctx.soon.forEach(t => {
       const d = daysDiffFromToday(t.dueDate);
-      lines.push(`- [${t.id}] ${t.title} | ${getMember(t.assigneeId).name} | Hạn: ${formatDateVN(t.dueDate)} (${d === 0 ? 'hôm nay' : `còn ${d} ngày`})`);
+      lines.push(`- [${t.id}] ${t.title} | ${assigneeNames(t)} | Hạn: ${formatDateVN(t.dueDate)} (${d === 0 ? 'hôm nay' : `còn ${d} ngày`})`);
     });
     lines.push('', 'Trân trọng, SSQA-Track');
     return lines.join('\n');
@@ -1876,6 +1921,36 @@
     return !b || a.t > b.t || (a.t === b.t && String(a.w) > String(b.w));
   }
 
+  // Ô "Người phối hợp" cũ là chữ tự gõ (tên không có Ms./Mr., "All", "2Tên" là hai người cùng tên). Ô đó đã bỏ:
+  // ai nhận ra được tên thì thành người đồng phụ trách. Dữ liệu cũ vẫn giữ nguyên, chỉ quy đổi khi đọc,
+  // và so với tên trong dữ liệu gốc để sau này đổi tên thành viên cũng không mất người
+  function oldCollaborators(text, members) {
+    if (!text || !text.trim()) return [];
+    const people = base.members.map(m => ({ id: m.id, name: m.name.normalize('NFC').replace(/^(Mrs|Ms|Mr)\b\.?\s*/i, '').trim() }))
+      .filter(p => p.name).sort((a, b) => b.name.length - a.name.length);
+    let rest = ` ${text.normalize('NFC')} `;
+    const found = [];
+    const take = (name, idsOf) => {
+      const pattern = new RegExp(`([^\\p{L}\\d])(\\d?)\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'giu');
+      rest = rest.replace(pattern, (all, before, count, at) => {
+        found.push({ at, ids: idsOf(Number(count)) });
+        return before + '.'.repeat(all.length - before.length);
+      });
+    };
+    take('All', () => base.members.filter(m => members.get(m.id) && !members.get(m.id).inactive).map(m => m.id));
+    people.forEach(p => take(p.name, count => count > 1 ? base.members.filter(m => people.find(x => x.id === m.id)?.name.startsWith(p.name)).map(m => m.id) : [p.id]));
+    return found.sort((a, b) => a.at - b.at).flatMap(f => f.ids);
+  }
+  function mergedAssignees(task, members) {
+    const first = task.assigneeId || '';
+    const ids = (task.assigneeIds || '').split(',').filter(Boolean);
+    // Chưa ai sửa người phụ trách bằng trang mới: người phụ trách cũ cộng người phối hợp cũ.
+    // Người đầu không khớp assigneeId nghĩa là trang phiên bản cũ vừa đổi người: thay người đầu, giữ những người còn lại
+    const list = task.assigneeIds === undefined ? [first, ...oldCollaborators(task.collaborators, members)]
+      : (ids[0] || '') === first ? ids : [first, ...ids.slice(1)];
+    return [...new Set(list)].filter(Boolean).join(',');
+  }
+
   function mergeAll() {
     const cells = new Map();
     flatten(base, true).forEach((v, k) => cells.set(k, { v, t: 0, w: '' }));
@@ -1909,9 +1984,11 @@
     const collect = (col, required) => [...items[col].values()]
       .filter(it => !it.deleted && it.obj[required])
       .map(it => col === 'tasks' ? { ...it.obj, ...completedFrom(it), comments: it.comments.sort(byTime).map(c => ({ ...c.item })) } : it.obj);
+    const members = collect('members', 'name');
+    const byId = new Map(members.map(m => [m.id, m]));
     return {
-      members: collect('members', 'name'),
-      tasks: collect('tasks', 'title'),
+      members,
+      tasks: collect('tasks', 'title').map(t => ({ ...t, assigneeIds: mergedAssignees(t, byId) })),
       absences: collect('absences', 'memberId'),
       shifts: collect('shifts', 'memberIds'),
       duty: collect('duty', 'date'),
@@ -1951,6 +2028,7 @@
       // Tiến độ và ngày hoàn thành tự đổi theo trạng thái thì không ghi thành dòng riêng
       const statusKey = key + SEP + 'status';
       if ((field === 'progress' || field === 'completedDate') && now.get(statusKey) !== lastFlat.get(statusKey)) return;
+      if (field === 'assigneeId') return; // đi kèm assigneeIds
       if (key.startsWith('duty' + SEP) && !['order', 'memberId', 'note'].includes(field)) return;
       if (/^(absences|shifts|duty)/.test(key)) { add({ key, field, name: nameOf(now, key), from: shortText(lastFlat.get(k)), to: shortText(v) }); return; }
       if (field === 'avatar') { add({ key, field, to: v ? 1 : '' }); return; }
@@ -2359,7 +2437,6 @@
       if (['u1', 'u2'].includes(m.id) && m.inactive === undefined) m.inactive = true;
     });
     state.tasks.forEach(t => {
-      if (t.collaborators) t.collaborators = toMs(t.collaborators);
       (t.comments || []).forEach(c => { if (c.author) c.author = toMs(c.author); });
     });
     saveState({ quiet: true });
@@ -2651,12 +2728,12 @@
   });
 
   function exportCSV() {
-    const headers = ['CreatedDate', 'Title', 'WorkUpdate', 'Priority', 'AssigneeName', 'AssigneeEmail', 'Collaborator/Supporter', 'StartDate', 'DueDate', 'CompletedDate', 'Status', 'Notes'];
+    const headers = ['CreatedDate', 'Title', 'WorkUpdate', 'Priority', 'AssigneeName', 'AssigneeEmail', 'StartDate', 'DueDate', 'CompletedDate', 'Status', 'Notes'];
     const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = state.tasks.map(t => [
       t.createdDate || t.startDate || '', t.title, t.description || '',
       PRIORITY_LABELS[t.priority] || t.priority,
-      getMember(t.assigneeId).name, getMember(t.assigneeId).email, t.collaborators || '',
+      assigneeNames(t), assigneesOf(t).map(id => getMember(id).email).filter(Boolean).join('; '),
       t.startDate || '', t.dueDate || '', t.completedDate || '',
       STATUS_LABELS[shownStatus(t)] || t.status, t.notes || ''
     ].map(csvEsc).join(','));

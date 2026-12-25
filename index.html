@@ -12,7 +12,7 @@
   <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
   <meta name="phien-ban" content="8" />
-  <link rel="stylesheet" href="style.css?v=8d" />
+  <link rel="stylesheet" href="style.css?v=8g" />
 </head>
 <body>
   <div class="test-banner">
@@ -522,9 +522,10 @@
             <label for="f-desc">Mô tả chi tiết</label>
             <textarea id="f-desc" rows="2" placeholder="Yêu cầu đầu ra của công việc, đường dẫn tài liệu,..."></textarea>
           </div>
-          <div class="form-group">
-            <label for="f-assignee">Người phụ trách</label>
-            <select id="f-assignee"></select>
+          <div class="form-group multi-select">
+            <label for="f-assignee">Người phụ trách (chọn được nhiều người)</label>
+            <button type="button" id="f-assignee" aria-expanded="false" aria-controls="f-assignee-list"></button>
+            <div class="multi-list" id="f-assignee-list" role="group" aria-label="Người phụ trách" hidden></div>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -563,10 +564,6 @@
           <div class="form-group">
             <label for="f-progress">Tiến độ: <span id="f-progress-val" class="tabular">0%</span></label>
             <input type="range" id="f-progress" min="0" max="100" step="5" value="0" style="width:100%;accent-color:var(--primary);" />
-          </div>
-          <div class="form-group">
-            <label for="f-collaborators">Người phối hợp (tùy chọn)</label>
-            <input type="text" id="f-collaborators" placeholder="VD: Én" />
           </div>
           <div id="f-last-edit" style="font-size:12px;color:var(--text-muted);"></div>
           <div id="f-comments-section" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
@@ -726,6 +723,6 @@
   <script src="lib/firebase.js"></script>
   <script src="config.js?v=8"></script>
   <script src="du-lieu-mau.js?v=8"></script>
-  <script src="app.js?v=8f"></script>
+  <script src="app.js?v=8g"></script>
 </body>
 </html>

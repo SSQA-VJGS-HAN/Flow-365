@@ -607,6 +607,20 @@ tbody tr:last-child td { border-bottom: none; }
   white-space: nowrap;
 }
 
+.assignee-names { white-space: normal; }
+.avatar-stack { display: inline-flex; flex-shrink: 0; }
+.avatar-stack .avatar + .avatar { margin-left: -8px; box-shadow: 0 0 0 2px var(--bg-elevated); }
+.kanban-foot .assignee-cell { min-width: 0; font-size: 12px; }
+
+/* Dropdown chọn nhiều người */
+.multi-select { position: relative; }
+#f-assignee { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; min-height: 36px; padding: 5px 30px 5px 10px; position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+#f-assignee::after { content: ""; position: absolute; right: 12px; top: 50%; margin-top: -2px; border: 5px solid transparent; border-top-color: currentColor; border-bottom-width: 0; }
+.person-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 3px; border-radius: 999px; background: var(--bg-subtle); font-weight: 500; }
+.multi-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; max-height: 260px; overflow-y: auto; padding: 6px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.multi-list .check-row { padding: 7px 8px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 400; color: var(--text); }
+.multi-list .check-row:hover { background: var(--bg-subtle); }
+
 .progress-bar {
   width: 84px;
   height: 6px;
