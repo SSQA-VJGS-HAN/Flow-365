@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-32.png?v=8b" sizes="32x32" />
   <link rel="icon" href="icon-192.png?v=8b" sizes="192x192" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
+  <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
   <meta name="phien-ban" content="8" />
   <link rel="stylesheet" href="style.css?v=8d" />
@@ -94,11 +94,11 @@
     <!-- Monthly Reminder Banner -->
     <div class="reminder-banner" id="monthly-banner" style="display:none;">
       <div class="reminder-banner-left">
-        <strong style="color:var(--warning);">Nhắc việc tháng <span id="banner-month"></span>:</strong>
+        <strong style="color:var(--warning);">Nhắc việc:</strong>
         <span id="banner-text"></span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
-        <button class="btn btn-sm btn-primary" id="banner-open-email">Mở trung tâm Email</button>
+        <button class="btn btn-sm btn-primary" id="banner-open-email">Mở Email nhắc việc</button>
         <button class="btn btn-sm" id="banner-dismiss">Ẩn</button>
       </div>
     </div>
@@ -321,11 +321,11 @@
     <section class="view" id="view-email">
       <div class="page-head">
         <div>
-          <h2>Trung tâm Email Nhắc việc Hàng tháng</h2>
+          <h2>Email nhắc việc</h2>
           <p>Xem trước email nhắc việc, rồi mở thư soạn sẵn bằng app Outlook hoặc Outlook trên trình duyệt.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm btn-success" id="btn-mark-month-sent">Đánh dấu đã gửi tháng <span id="mark-month-label"></span></button>
+          <button class="btn btn-sm btn-success" id="btn-mark-month-sent">Đánh dấu đã gửi</button>
         </div>
       </div>
 
@@ -726,6 +726,6 @@
   <script src="lib/firebase.js"></script>
   <script src="config.js?v=8"></script>
   <script src="du-lieu-mau.js?v=8"></script>
-  <script src="app.js?v=8d"></script>
+  <script src="app.js?v=8e"></script>
 </body>
 </html>

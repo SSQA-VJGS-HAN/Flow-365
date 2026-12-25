@@ -161,7 +161,7 @@
     setKeepVal('dash-assignee-filter', `<option value="all">Tất cả thành viên</option>${memberOpts}`);
     setKeepVal('task-assignee-filter', `<option value="all">Mọi người</option>${memberOpts}<option value="">Chưa gán</option>${retiredOpts('')}`);
     setKeepVal('f-assignee', `<option value="">Chưa gán</option>${memberOpts}${retiredOpts(' disabled')}`);
-    setKeepVal('email-target', `<option value="all">Toàn bộ nhóm (Tổng hợp tháng)</option>` + activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.email)})</option>`).join(''));
+    setKeepVal('email-target', `<option value="all">Toàn bộ nhóm</option>` + activeMembers().map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.email)})</option>`).join(''));
   }
 
   // Theme
@@ -269,9 +269,8 @@
     const sentThisMonth = (state.reminderHistory || []).some(h => h.month === mk);
     const banner = document.getElementById('monthly-banner');
     if (!bannerDismissed && !sentThisMonth && (overdue > 0 || soon > 0)) {
-      document.getElementById('banner-month').textContent = mk;
       document.getElementById('banner-text').textContent =
-        `Có ${overdue} việc quá hạn và ${soon} việc gần đến hạn (${soonDays} ngày tới) chưa được gửi email nhắc trong tháng này.`;
+        `Có ${overdue} việc quá hạn và ${soon} việc gần đến hạn (${soonDays} ngày tới) chưa được gửi email nhắc.`;
       banner.style.display = 'flex';
     } else {
       banner.style.display = 'none';
@@ -1607,7 +1606,6 @@
   }
 
   function buildOutlookHTML(ctx) {
-    const mk = currentMonthKey();
     const renderTable = (items, color, emptyMsg) => {
       if (!items.length) return `<p style="font-size:13px;color:#64748b;margin:8px 0 0;">${emptyMsg}</p>`;
       return `
@@ -1641,7 +1639,7 @@
       <div style="font-family:'Segoe UI',Arial,sans-serif;color:#1c2836;line-height:1.5;">
         <div style="background:#0f6cbd;color:#ffffff;padding:18px 22px;">
           <div style="font-size:12px;opacity:0.9;text-transform:uppercase;letter-spacing:0.05em;">SSQA-Track · Nhắc việc định kỳ</div>
-          <div style="font-size:19px;font-weight:700;margin-top:4px;">Tổng hợp công việc tháng ${mk}</div>
+          <div style="font-size:19px;font-weight:700;margin-top:4px;">Tổng hợp công việc</div>
         </div>
         <div style="padding:20px 22px;">
           <p style="margin:0 0 14px;font-size:13px;white-space:pre-line;">${esc(ctx.intro)}</p>
@@ -1696,17 +1694,22 @@
     return list.filter(x => !retired.includes(x.toLowerCase())).join('; ');
   }
 
+  // Tiêu đề mẫu cũ có ghi tháng, còn nằm trong dữ liệu gốc hoặc trong trình duyệt. Tiêu đề do người dùng tự đặt thì giữ nguyên
+  function withoutMonth(subject) {
+    return String(subject || '').replace(/^(\[SSQA \d{4} - Nhắc việc) tháng \d{1,2}\/\d{4}\]/, '$1]');
+  }
+
   function renderEmailView() {
     document.getElementById('email-send-hint').hidden = true;
     document.getElementById('email-soon-days').value = String(state.emailConfig.soonDays || 7);
     if (!document.getElementById('email-cc').dataset.init) {
       state.emailConfig.cc = withoutRetired(state.emailConfig.cc);
       document.getElementById('email-cc').value = state.emailConfig.cc;
-      document.getElementById('email-subject').value = state.emailConfig.subject || '';
+      state.emailConfig.subject = withoutMonth(state.emailConfig.subject);
+      document.getElementById('email-subject').value = state.emailConfig.subject;
       document.getElementById('email-intro').value = state.emailConfig.intro || '';
       document.getElementById('email-cc').dataset.init = '1';
     }
-    document.getElementById('mark-month-label').textContent = currentMonthKey();
 
     const ctx = getEmailContext();
     document.getElementById('email-summary-stats').textContent = `${ctx.overdue.length} việc quá hạn · ${ctx.soon.length} việc sắp đến hạn`;
@@ -1721,7 +1724,7 @@
     document.getElementById('reminder-history').innerHTML = hist.length
       ? hist.slice().reverse().map(h => `
           <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);">
-            <div><strong>Tháng ${esc(h.month)}</strong> · ${esc(h.target)}<div style="font-size:11px;color:var(--text-muted);">${formatDateVN(h.sentAt)} · ${esc(h.method || 'Email')}</div></div>
+            <div><strong>${formatDateVN(h.sentAt)}</strong> · ${esc(h.target)}<div style="font-size:11px;color:var(--text-muted);">${esc(h.method || 'Email')}</div></div>
             <div class="tabular" style="white-space:nowrap;font-weight:600;color:var(--danger);">${h.overdueCount} quá · <span style="color:var(--warning);">${h.soonCount} sắp</span></div>
           </div>
         `).join('')
@@ -1805,7 +1808,7 @@
     saveState();
     renderEmailView();
     updateAlertsAndBanner();
-    showToast(`Đã ghi nhận gửi nhắc tháng ${currentMonthKey()}`, 'success');
+    showToast('Đã ghi nhận gửi email nhắc việc', 'success');
   });
 
   // ---------------- LƯU TRỮ (FIREBASE HOẶC THƯ MỤC ONEDRIVE) ----------------
