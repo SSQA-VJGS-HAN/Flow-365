@@ -162,26 +162,6 @@ html.dark .brand-name.dark { display: block; }
   color: var(--primary);
   font-weight: 600;
 }
-/* Các phần bên trong tab Tiện ích khác */
-.sub-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
-.sub-tabs[hidden] { display: none; }
-.sub-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: -1px;
-  padding: 10px 14px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.sub-tab:hover { color: var(--text); }
-.sub-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
 /* Quầng sáng nhiều màu khi rê chuột qua tab */
 .nav-tab { position: relative; isolation: isolate; overflow: hidden; flex-shrink: 0; --glow: 42%; }
 html.dark .nav-tab { --glow: 62%; }
@@ -204,22 +184,8 @@ html.dark .nav-tab { --glow: 62%; }
 @media (hover: hover) {
   .nav-tab:hover { color: var(--text); }
   .nav-tab:hover::before { opacity: 1; transform: none; }
-  .nav-tab:hover .nav-badge { background: var(--bg-elevated); }
 }
 @media (prefers-reduced-motion: reduce) { .nav-tab::before { transform: none; transition: none; } }
-.nav-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--danger-soft);
-  color: var(--danger);
-}
 
 .topbar-actions {
   display: flex;
@@ -1036,6 +1002,10 @@ button.activity-title:hover { background: var(--bg-subtle); }
 .user-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; min-width: 150px; padding: 6px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
 .user-menu button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: transparent; text-align: left; font-size: 13px; font-weight: 500; cursor: pointer; }
 .user-menu button:hover, .user-menu button:focus-visible { background: var(--bg-subtle); }
+.more-menu { position: fixed; right: auto; min-width: 180px; }
+.more-menu button.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.nav-tab .caret { width: 0; height: 0; border: 4px solid transparent; border-top-color: currentColor; border-bottom-width: 0; transition: transform 0.15s; }
+.nav-tab[aria-expanded="true"] .caret { transform: rotate(180deg); }
 #menu-logout { color: var(--danger); }
 .spotlight { animation: spotlight 2.4s ease-out; }
 @keyframes spotlight { 0%, 60% { box-shadow: 0 0 0 3px var(--primary); } 100% { box-shadow: 0 0 0 3px transparent; } }

@@ -12,7 +12,7 @@
   <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn hàng tháng." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
   <meta name="phien-ban" content="8" />
-  <link rel="stylesheet" href="style.css?v=8c" />
+  <link rel="stylesheet" href="style.css?v=8d" />
 </head>
 <body>
   <div class="test-banner">
@@ -37,10 +37,7 @@
         <button class="nav-tab" data-view="tasks" role="tab">Công việc</button>
         <button class="nav-tab" data-view="schedule" role="tab">Thông báo lịch</button>
         <button class="nav-tab" data-view="team" role="tab">Nhân lực</button>
-        <button class="nav-tab" id="nav-more" role="tab">
-          Tiện ích khác
-          <span class="nav-badge alert-count">0</span>
-        </button>
+        <button class="nav-tab" id="nav-more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu">Tiện ích khác <span class="caret" aria-hidden="true"></span></button>
       </nav>
 
       <div class="topbar-actions">
@@ -57,6 +54,12 @@
       </div>
     </div>
   </header>
+
+  <!-- Menu của tab Tiện ích khác. Nằm ngoài thanh tab vì thanh đó cuộn ngang trên điện thoại nên sẽ cắt mất menu -->
+  <div class="user-menu more-menu" id="more-menu" role="menu" aria-label="Tiện ích khác" hidden>
+    <button role="menuitem" data-view="email">Email nhắc việc</button>
+    <button role="menuitem" data-view="sync">Dữ liệu</button>
+  </div>
 
   <div id="gate" class="gate">
     <div class="gate-card">
@@ -313,12 +316,6 @@
       <div class="team-grid" id="team-grid"></div>
       <div id="team-retired"></div>
     </section>
-
-    <!-- TIỆN ÍCH KHÁC: gồm Email nhắc việc và Dữ liệu -->
-    <div class="sub-tabs" id="more-tabs" role="tablist" aria-label="Tiện ích khác" hidden>
-      <button class="sub-tab" data-view="email" role="tab">Email nhắc việc <span class="nav-badge alert-count">0</span></button>
-      <button class="sub-tab" data-view="sync" role="tab">Dữ liệu</button>
-    </div>
 
     <!-- VIEW 4: EMAIL REMINDER CENTER -->
     <section class="view" id="view-email">
@@ -729,6 +726,6 @@
   <script src="lib/firebase.js"></script>
   <script src="config.js?v=8"></script>
   <script src="du-lieu-mau.js?v=8"></script>
-  <script src="app.js?v=8c"></script>
+  <script src="app.js?v=8d"></script>
 </body>
 </html>

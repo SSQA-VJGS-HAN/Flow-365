@@ -178,20 +178,72 @@
 
   // Navigation
   const MORE_VIEWS = ['email', 'sync']; // các phần nằm trong tab Tiện ích khác
-  let lastMoreView = MORE_VIEWS[0];
   function switchView(view) {
     currentView = view;
-    const inMore = MORE_VIEWS.includes(view);
-    if (inMore) lastMoreView = view;
-    document.querySelectorAll('.nav-tab, .sub-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
-    document.getElementById('nav-more').classList.toggle('active', inMore);
-    document.getElementById('more-tabs').hidden = !inMore;
+    document.querySelectorAll('.nav-tab, #more-menu button').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
+    document.getElementById('nav-more').classList.toggle('active', MORE_VIEWS.includes(view));
     document.querySelectorAll('.view').forEach(sec => sec.classList.toggle('active', sec.id === `view-${view}`));
     renderAll();
   }
-  document.querySelectorAll('.nav-tab, .sub-tab').forEach(btn => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view || lastMoreView));
+  document.querySelectorAll('.nav-tab[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
+
+  // Menu Tiện ích khác: rê chuột vào thì mở, trên điện thoại hoặc bàn phím thì bấm để mở
+  const moreBtn = document.getElementById('nav-more');
+  const moreMenu = document.getElementById('more-menu');
+  let moreCloseTimer = 0;
+  let moreByHover = false;
+  function toggleMoreMenu(open, byHover = false) {
+    clearTimeout(moreCloseTimer);
+    moreByHover = open && byHover;
+    moreMenu.hidden = !open;
+    moreBtn.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const tab = moreBtn.getBoundingClientRect();
+    moreMenu.style.top = `${tab.bottom + 6}px`;
+    moreMenu.style.left = `${Math.max(8, Math.min(tab.left, document.documentElement.clientWidth - moreMenu.offsetWidth - 8))}px`;
+  }
+  [moreBtn, moreMenu].forEach(el => {
+    el.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(moreCloseTimer);
+      if (moreMenu.hidden) toggleMoreMenu(true, true);
+    });
+    el.addEventListener('pointerleave', (e) => {
+      // Chờ một chút để kịp đưa chuột từ tab xuống menu
+      if (e.pointerType === 'mouse') moreCloseTimer = setTimeout(() => toggleMoreMenu(false), 250);
+    });
+  });
+  // Chuột vừa rê vào đã mở menu, nên cú bấm ngay sau đó giữ menu mở chứ không đóng lại
+  moreBtn.addEventListener('click', () => toggleMoreMenu(moreMenu.hidden || moreByHover));
+  moreMenu.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-view]');
+    if (!item) return;
+    toggleMoreMenu(false);
+    switchView(item.dataset.view);
+  });
+  moreBtn.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    toggleMoreMenu(true);
+    moreMenu.querySelector('button').focus();
+  });
+  moreMenu.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = [...moreMenu.querySelectorAll('button')];
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || moreMenu.hidden) return;
+    if (moreMenu.contains(document.activeElement)) moreBtn.focus();
+    toggleMoreMenu(false);
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#nav-more, #more-menu')) toggleMoreMenu(false); });
+  document.querySelector('.nav-tabs').addEventListener('scroll', () => toggleMoreMenu(false));
+  window.addEventListener('resize', () => toggleMoreMenu(false));
 
   // Modals
   function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -212,10 +264,6 @@
     const soonDays = Number(state.emailConfig.soonDays || 7);
     const overdue = state.tasks.filter(t => getDeadlineStatus(t, soonDays) === 'overdue').length;
     const soon = state.tasks.filter(t => getDeadlineStatus(t, soonDays) === 'soon').length;
-    document.querySelectorAll('.alert-count').forEach(badge => {
-      badge.textContent = overdue + soon;
-      badge.style.display = (overdue + soon) > 0 ? 'inline-flex' : 'none';
-    });
 
     const mk = currentMonthKey();
     const sentThisMonth = (state.reminderHistory || []).some(h => h.month === mk);
