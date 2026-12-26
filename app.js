@@ -237,13 +237,16 @@
   });
 
   // Navigation
-  const MORE_VIEWS = ['email', 'sync']; // các phần nằm trong tab Tiện ích khác
+  const MORE_VIEWS = ['team', 'email', 'sync']; // các phần nằm trong tab Tiện ích khác
+  const isPhone = () => window.matchMedia('(max-width: 640px)').matches;
   function switchView(view) {
     currentView = view;
     document.querySelectorAll('.nav-tab, #more-menu button').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
     document.getElementById('nav-more').classList.toggle('active', MORE_VIEWS.includes(view));
     document.querySelectorAll('.view').forEach(sec => sec.classList.toggle('active', sec.id === `view-${view}`));
+    document.body.dataset.view = view;
     renderAll();
+    if (isPhone()) window.scrollTo(0, 0);
   }
   document.querySelectorAll('.nav-tab[data-view]').forEach(btn => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
@@ -261,7 +264,9 @@
     moreBtn.setAttribute('aria-expanded', String(open));
     if (!open) return;
     const tab = moreBtn.getBoundingClientRect();
-    moreMenu.style.top = `${tab.bottom + 6}px`;
+    // Trên điện thoại thanh tab nằm ở đáy màn hình nên menu mở lên phía trên
+    const below = tab.bottom + 6 + moreMenu.offsetHeight <= window.innerHeight;
+    moreMenu.style.top = `${below ? tab.bottom + 6 : tab.top - 6 - moreMenu.offsetHeight}px`;
     moreMenu.style.left = `${Math.max(8, Math.min(tab.left, document.documentElement.clientWidth - moreMenu.offsetWidth - 8))}px`;
   }
   [moreBtn, moreMenu].forEach(el => {
@@ -762,6 +767,13 @@
   function renderTasks() {
     const soonDays = Number(state.emailConfig.soonDays || 7);
     const list = getFilteredTasks();
+    const sortSel = document.getElementById('task-sort');
+    sortSel.value = `${sortState.key}-${sortState.dir}`;
+    if (!sortSel.value) sortSel.value = 'other';
+    const activeFilters = ['assignee', 'status', 'deadline'].filter(k => document.getElementById(`task-${k}-filter`).value !== 'all').length;
+    const filterBtn = document.getElementById('task-filter-toggle');
+    filterBtn.textContent = activeFilters ? `Lọc (${activeFilters})` : 'Lọc';
+    filterBtn.classList.toggle('btn-primary', activeFilters > 0);
     document.getElementById('tasks-list-wrap').style.display = taskViewMode === 'list' ? 'block' : 'none';
     document.getElementById('tasks-kanban-wrap').style.display = taskViewMode === 'kanban' ? 'grid' : 'none';
     document.getElementById('tasks-view-list').classList.toggle('btn-primary', taskViewMode === 'list');
@@ -927,6 +939,18 @@
     if (e.target.checked) list.forEach(t => selectedTaskIds.add(t.id));
     else selectedTaskIds.clear();
     renderTasks();
+  });
+  // Trên điện thoại các ô lọc gọn lại sau nút Lọc
+  document.getElementById('task-filter-toggle').addEventListener('click', (e) => {
+    const open = filterBox.classList.toggle('open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+  });
+  document.getElementById('task-sort').addEventListener('change', (e) => {
+    const [key, dir] = e.target.value.split('-');
+    sortState.key = key;
+    sortState.dir = dir;
+    renderTasks();
+    scrollToListTop();
   });
   document.querySelectorAll('th.sortable').forEach(th => {
     th.addEventListener('click', () => {

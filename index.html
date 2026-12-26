@@ -25,7 +25,7 @@
   <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
   <meta name="phien-ban" content="9" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=9a" />
 </head>
 <body>
   <div class="test-banner">
@@ -46,11 +46,10 @@
       </div>
 
       <nav class="nav-tabs" role="tablist" aria-label="Điều hướng chính">
-        <button class="nav-tab active" data-view="dashboard" role="tab">Dashboard</button>
-        <button class="nav-tab" data-view="tasks" role="tab">Công việc</button>
-        <button class="nav-tab" data-view="schedule" role="tab">Thông báo lịch</button>
-        <button class="nav-tab" data-view="team" role="tab">Nhân lực</button>
-        <button class="nav-tab" id="nav-more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu">Tiện ích khác <span class="caret" aria-hidden="true"></span></button>
+        <button class="nav-tab active" data-view="dashboard" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg>Dashboard</button>
+        <button class="nav-tab" data-view="tasks" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>Công việc</button>
+        <button class="nav-tab" data-view="schedule" role="tab"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Lịch</button>
+        <button class="nav-tab" id="nav-more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span class="nav-long">Tiện ích khác</span><span class="nav-short">Khác</span> <span class="caret" aria-hidden="true"></span></button>
       </nav>
 
       <div class="topbar-actions">
@@ -70,6 +69,7 @@
 
   <!-- Menu của tab Tiện ích khác. Nằm ngoài thanh tab vì thanh đó cuộn ngang trên điện thoại nên sẽ cắt mất menu -->
   <div class="user-menu more-menu" id="more-menu" role="menu" aria-label="Tiện ích khác" hidden>
+    <button role="menuitem" data-view="team">Nhân lực</button>
     <button role="menuitem" data-view="email">Email nhắc việc</button>
     <button role="menuitem" data-view="sync">Dữ liệu</button>
   </div>
@@ -235,6 +235,14 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <input type="text" id="task-search" placeholder="Tìm theo mã, tiêu đề, ghi chú..." />
           </div>
+          <button class="btn btn-sm phone-only" id="task-filter-toggle" aria-expanded="false" aria-controls="task-filters">Lọc</button>
+          <select id="task-sort" class="phone-only" aria-label="Sắp xếp">
+            <option value="id-desc">Mới nhất</option>
+            <option value="dueDate-asc">Hạn gần nhất</option>
+            <option value="priority-desc">Ưu tiên cao trước</option>
+            <option value="progress-asc">Tiến độ thấp trước</option>
+            <option value="other" hidden>Thứ tự khác</option>
+          </select>
           <select id="task-assignee-filter"><option value="all">Mọi người</option></select>
           <select id="task-status-filter">
             <option value="all">Mọi trạng thái</option>
@@ -283,7 +291,7 @@
     <section class="view" id="view-schedule">
       <div class="page-head">
         <div>
-          <h2>Thông báo lịch</h2>
+          <h2>Lịch</h2>
           <p id="absence-today"></p>
         </div>
         <button class="btn btn-primary" id="btn-new-absence">+ Thêm lịch</button>
@@ -748,6 +756,6 @@
   <script src="lib/firebase.js"></script>
   <script src="config.js?v=9"></script>
   <script src="du-lieu-mau.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=9a"></script>
 </body>
 </html>
