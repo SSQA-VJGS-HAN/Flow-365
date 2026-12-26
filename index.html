@@ -25,7 +25,7 @@
   <meta name="description" content="SSQA-Track: web quản lý đầu mục công việc của phòng, dashboard và gửi email nhắc việc quá hạn, gần đến hạn." />
   <!-- Mỗi lần sửa web, tăng số phiên bản ở đây và ở các ?v= bên dưới để trình duyệt của mọi người không dùng file cũ -->
   <meta name="phien-ban" content="10" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=10a" />
 </head>
 <body>
   <div class="test-banner">
@@ -146,14 +146,23 @@
               <h3 class="card-title">Thống kê tải công việc theo thành viên</h3>
               <div class="card-sub">Nhấn vào từng hàng để xem chi tiết hơn</div>
             </div>
-            <div class="chart-legend">
+            <select id="member-period" aria-label="Chọn giai đoạn">
+              <option value="all">Tất cả thời gian</option>
+              <option value="month">Tháng này</option>
+              <option value="quarter">Quý này</option>
+              <option value="year">Năm nay</option>
+            </select>
+          </div>
+          <div class="card-body">
+            <div class="chart-legend member-legend">
               <span class="legend-item"><i class="legend-swatch" style="background:var(--success)"></i>Hoàn thành</span>
               <span class="legend-item"><i class="legend-swatch" style="background:var(--primary)"></i>Đúng hạn</span>
               <span class="legend-item"><i class="legend-swatch" style="background:var(--warning)"></i>Sắp đến hạn</span>
               <span class="legend-item"><i class="legend-swatch" style="background:var(--danger)"></i>Quá hạn</span>
             </div>
+            <div id="member-chart"></div>
+            <div class="card-sub member-note" id="member-note"></div>
           </div>
-          <div class="card-body" id="member-chart"></div>
         </div>
 
         <div class="card donut-card">
@@ -257,6 +266,12 @@
             <option value="soon">Sắp đến hạn</option>
             <option value="ontrack">Đúng hạn</option>
             <option value="nodue">Chưa có hạn</option>
+          </select>
+          <select id="task-period-filter" aria-label="Giai đoạn">
+            <option value="all">Mọi giai đoạn</option>
+            <option value="month">Tháng này</option>
+            <option value="quarter">Quý này</option>
+            <option value="year">Năm nay</option>
           </select>
           <button class="btn btn-sm" id="task-clear-filters">Xóa lọc</button>
         </div>
@@ -762,6 +777,6 @@
   <script src="lib/firebase.js"></script>
   <script src="config.js?v=10"></script>
   <script src="du-lieu-mau.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=10a"></script>
 </body>
 </html>

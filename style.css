@@ -460,6 +460,9 @@ button.sync-pill { cursor: pointer; white-space: nowrap; }
   font-size: 12px;
   color: var(--text-secondary);
 }
+.member-legend { margin-bottom: 12px; }
+.member-note:not(:empty) { margin-top: 10px; }
+#member-period { width: auto; }
 .legend-item {
   display: inline-flex;
   align-items: center;
@@ -1193,7 +1196,6 @@ html.dark .shift { background: rgba(167, 120, 245, 0.2); color: #c9a9fb; }
   #task-filter-toggle { grid-row: 1; grid-column: 2; justify-self: end; width: 76px; padding: 0 4px; }
   .filter-sticky:not(.open) select, .filter-sticky:not(.open) #task-clear-filters { display: none; }
   .filter-sticky select { width: 100%; padding-left: 10px; font-size: 13px; }
-  #task-clear-filters { grid-column: 1 / -1; }
 
   /* Danh sách công việc: mỗi việc một thẻ, không phải vuốt ngang bảng */
   #tasks-list-wrap { border: 0; background: transparent; box-shadow: none; }

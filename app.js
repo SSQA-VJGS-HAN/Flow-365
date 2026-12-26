@@ -348,6 +348,19 @@
   });
 
   // ---------------- RENDER DASHBOARD ----------------
+  // Giai đoạn: tính theo hạn hoàn thành, việc không có hạn thì theo ngày bắt đầu.
+  // Việc không có cả hai ngày chỉ hiện khi xem tất cả.
+  function inPeriod(task, period) {
+    if (period === 'all') return true;
+    const date = task.dueDate || task.startDate || '';
+    const today = toYMD(new Date());
+    if (date.slice(0, 4) !== today.slice(0, 4)) return false;
+    const month = Number(date.slice(5, 7)), thisMonth = Number(today.slice(5, 7));
+    if (period === 'month') return month === thisMonth;
+    if (period === 'quarter') return Math.ceil(month / 3) === Math.ceil(thisMonth / 3);
+    return true;
+  }
+
   function renderDashboard() {
     const assigneeFilter = document.getElementById('dash-assignee-filter').value;
     const soonDays = Number(document.getElementById('dash-soon-days').value || 7);
@@ -392,6 +405,7 @@
       document.getElementById('task-assignee-filter').value = assigneeFilter;
       document.getElementById('task-status-filter').value = status;
       document.getElementById('task-deadline-filter').value = deadline;
+      document.getElementById('task-period-filter').value = 'all';
       switchView('tasks');
     };
     document.querySelectorAll('.kpi-card').forEach(card => {
@@ -457,11 +471,12 @@
 
     // Member workload chart. Riêng biểu đồ này xếp u7 ngay trên u6; các danh sách khác giữ thứ tự gốc
     const chartMembers = activeMembers();
+    const period = document.getElementById('member-period').value;
     const yIdx = chartMembers.findIndex(m => m.id === 'u7');
     const hIdx = chartMembers.findIndex(m => m.id === 'u6');
     if (hIdx >= 0 && yIdx > hIdx) chartMembers.splice(hIdx, 0, ...chartMembers.splice(yIdx, 1));
     const memberRows = chartMembers.map(m => {
-      const list = filtered.filter(t => isAssigned(t, m.id));
+      const list = filtered.filter(t => isAssigned(t, m.id) && inPeriod(t, period));
       return {
         member: m,
         total: list.length,
@@ -490,11 +505,13 @@
         </div>
       `;
     }).join('');
+    document.getElementById('member-note').textContent = period === 'all' ? '' : 'Tính theo hạn hoàn thành. Việc không có hạn tính theo ngày bắt đầu.';
     document.querySelectorAll('#member-chart .chart-row').forEach(row => {
       row.addEventListener('click', () => {
         document.getElementById('task-assignee-filter').value = row.dataset.member;
         document.getElementById('task-status-filter').value = 'all';
         document.getElementById('task-deadline-filter').value = 'all';
+        document.getElementById('task-period-filter').value = period;
         switchView('tasks');
       });
     });
@@ -720,6 +737,7 @@
   document.getElementById('completed-month').addEventListener('change', renderDashboard);
 
   document.getElementById('dash-assignee-filter').addEventListener('change', renderDashboard);
+  document.getElementById('member-period').addEventListener('change', renderDashboard);
   document.getElementById('dash-soon-days').addEventListener('change', (e) => {
     state.emailConfig.soonDays = Number(e.target.value);
     document.getElementById('email-soon-days').value = e.target.value;
@@ -728,6 +746,7 @@
   });
   document.getElementById('dash-reset-filters').addEventListener('click', () => {
     document.getElementById('dash-assignee-filter').value = 'all';
+    document.getElementById('member-period').value = 'all';
     renderDashboard();
   });
 
@@ -737,12 +756,14 @@
     const assignee = document.getElementById('task-assignee-filter').value;
     const status = document.getElementById('task-status-filter').value;
     const deadline = document.getElementById('task-deadline-filter').value;
+    const period = document.getElementById('task-period-filter').value;
     const soonDays = Number(state.emailConfig.soonDays || 7);
 
     let list = state.tasks.filter(t => {
       if (assignee !== 'all' && !isAssigned(t, assignee)) return false;
       if (status !== 'all' && shownStatus(t) !== status) return false;
       if (deadline !== 'all' && getDeadlineStatus(t, soonDays) !== deadline) return false;
+      if (!inPeriod(t, period)) return false;
       if (q) {
         const hay = `${t.id} ${t.title} ${t.description || ''} ${assigneeNames(t)}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -770,7 +791,7 @@
     const sortSel = document.getElementById('task-sort');
     sortSel.value = `${sortState.key}-${sortState.dir}`;
     if (!sortSel.value) sortSel.value = 'other';
-    const activeFilters = ['assignee', 'status', 'deadline'].filter(k => document.getElementById(`task-${k}-filter`).value !== 'all').length;
+    const activeFilters = ['assignee', 'status', 'deadline', 'period'].filter(k => document.getElementById(`task-${k}-filter`).value !== 'all').length;
     const filterBtn = document.getElementById('task-filter-toggle');
     filterBtn.textContent = activeFilters ? `Lọc (${activeFilters})` : 'Lọc';
     filterBtn.classList.toggle('btn-primary', activeFilters > 0);
@@ -923,7 +944,7 @@
     const hidden = filterBox.getBoundingClientRect().bottom - list.getBoundingClientRect().top;
     if (hidden > 0) window.scrollBy(0, -hidden);
   }
-  ['task-search', 'task-assignee-filter', 'task-status-filter', 'task-deadline-filter'].forEach(id => {
+  ['task-search', 'task-assignee-filter', 'task-status-filter', 'task-deadline-filter', 'task-period-filter'].forEach(id => {
     document.getElementById(id).addEventListener(id === 'task-search' ? 'input' : 'change', () => { renderTasks(); scrollToListTop(); });
   });
   document.getElementById('task-clear-filters').addEventListener('click', () => {
@@ -931,6 +952,7 @@
     document.getElementById('task-assignee-filter').value = 'all';
     document.getElementById('task-status-filter').value = 'all';
     document.getElementById('task-deadline-filter').value = 'all';
+    document.getElementById('task-period-filter').value = 'all';
     renderTasks();
     scrollToListTop();
   });
@@ -1188,6 +1210,7 @@
       document.getElementById('task-assignee-filter').value = btn.dataset.viewMemberTasks;
       document.getElementById('task-status-filter').value = 'all';
       document.getElementById('task-deadline-filter').value = 'all';
+      document.getElementById('task-period-filter').value = 'all';
       switchView('tasks');
     }));
     document.querySelectorAll('[data-email-member]').forEach(btn => btn.addEventListener('click', () => {
